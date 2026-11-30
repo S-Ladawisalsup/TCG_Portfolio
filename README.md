@@ -6,7 +6,7 @@ Mobile-first template: **React + Vite + Tailwind CSS v4**, deployed to **GitHub 
 
 ```bash
 npm install
-npm run dev        # http://localhost:5173/TCG_Portfolio/
+npm run dev        # http://localhost:5173/
 npm run dev -- --host   # open on your phone over the same Wi-Fi
 npm run build      # output -> dist/
 npm run preview
@@ -16,9 +16,9 @@ npm run preview
 
 1. On GitHub: **Settings → Pages → Build and deployment → Source: GitHub Actions**
 2. Push to `master` — the workflow in `.github/workflows/deploy.yml` builds and deploys.
-3. Site: `https://<username>.github.io/TCG_Portfolio/`
+3. Site: https://besun-card.com (custom domain, set in Settings → Pages)
 
-If you rename the repo, update `base` in `vite.config.js`.
+If you remove the custom domain, set `base` in `vite.config.js` back to `/TCG_Portfolio/`.
 
 ## Layout
 

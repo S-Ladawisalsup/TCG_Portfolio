@@ -2,10 +2,10 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 
-// GitHub Pages serves the site at https://<user>.github.io/<repo>/
-// so `base` must match the repository name. Change it if you rename the repo
-// (or set it to '/' when using a custom domain / <user>.github.io repo).
+// Served from the custom domain root (https://besun-card.com/), so base is '/'.
+// If you remove the custom domain and go back to https://<user>.github.io/<repo>/,
+// change this to '/TCG_Portfolio/'.
 export default defineConfig({
-  base: '/TCG_Portfolio/',
+  base: '/',
   plugins: [react(), tailwindcss()],
 })
