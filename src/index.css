@@ -4,15 +4,46 @@
   --font-sans: "Inter", "Noto Sans Thai", ui-sans-serif, system-ui, sans-serif;
 }
 
+/* Dark theme only */
 @layer base {
+  :root {
+    color-scheme: dark;
+  }
   html {
     -webkit-text-size-adjust: 100%;
     -webkit-tap-highlight-color: transparent;
   }
   body {
-    @apply bg-slate-50 text-slate-900 antialiased dark:bg-slate-950 dark:text-slate-100;
+    @apply bg-neutral-950 text-neutral-100 antialiased;
     min-height: 100dvh;
   }
+  button:not(:disabled),
+  a {
+    cursor: pointer;
+  }
+}
+
+@layer components {
+  .btn-primary {
+    @apply inline-flex h-10 items-center justify-center gap-1.5 rounded-full bg-amber-400 px-4 text-sm font-semibold text-neutral-950 transition hover:bg-amber-300 active:scale-95 disabled:opacity-40 disabled:active:scale-100;
+  }
+  .btn-secondary {
+    @apply inline-flex h-11 items-center justify-center gap-1.5 rounded-full border border-white/15 px-4 text-sm font-medium text-neutral-200 transition hover:bg-white/5 active:scale-95;
+  }
+  .btn-danger {
+    @apply inline-flex h-11 items-center justify-center gap-1.5 rounded-full bg-rose-500/15 px-4 text-sm font-semibold text-rose-400 transition hover:bg-rose-500/25 active:scale-95;
+  }
+  .input {
+    @apply h-10 rounded-xl border border-white/10 bg-neutral-900 px-3.5 text-base text-neutral-100 outline-none md:text-sm transition placeholder:text-neutral-500 focus:border-amber-400/70 focus:ring-2 focus:ring-amber-400/20;
+  }
+}
+
+.toast-in {
+  animation: toast-in 180ms ease-out;
+}
+@keyframes toast-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
 /* iOS notch / home-indicator safe areas */
