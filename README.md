@@ -27,3 +27,16 @@ If you rename the repo or add a custom domain you own, update `base` in `vite.co
 - **Desktop (≥ 768px):** nav moves into the header, 4-column grid at ≥ 1024px
 - Safe-area insets (`pt-safe`, `pb-safe`) for iPhone notch / home indicator
 - Automatic dark mode via `prefers-color-scheme`
+
+## Testing & screenshots (Playwright)
+
+```bash
+npm test             # e2e tests on mobile (Pixel 7) + desktop (1440px)
+npm run screenshots  # PNGs of every page at mobile/tablet/desktop → screenshots/
+```
+
+First time on a new machine: `npx playwright install chromium`.
+Playwright is pinned to 1.49 because newer versions don't support Ubuntu 20.04.
+On a machine without sudo, the missing libraries (libgbm1, libxkbcommon0,
+libwayland-server0) can be extracted with `apt-get download` + `dpkg-deb -x` into
+`~/.cache/ms-playwright/local-libs/root` — the config picks them up automatically.

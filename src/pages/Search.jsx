@@ -147,7 +147,7 @@ function AddToCollectionSheet({ card, onClose }) {
                 <button onClick={() => add(c.id, c.name)}
                   className="flex w-full items-center justify-between rounded-xl border border-white/10 px-4 py-3 text-left text-sm transition-colors hover:border-amber-400/50 hover:bg-amber-400/5 active:scale-[0.99]">
                   <span className="truncate font-medium">{c.name}</span>
-                  <span className="ml-3 text-xs text-neutral-500">{c.cards.length} cards</span>
+                  <span className="ml-3 text-xs text-neutral-500">{c.cards.length} {c.cards.length === 1 ? 'card' : 'cards'}</span>
                 </button>
               </li>
             ))}

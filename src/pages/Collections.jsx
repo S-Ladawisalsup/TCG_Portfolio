@@ -58,14 +58,16 @@ function CollectionTile({ collection: c }) {
           </div>
         ) : (
           preview.map((e, i) => (
-            <CardThumb key={e.uid} card={e.card} className="absolute top-0 w-14"
-              style={{ left: `${i * 10}px`, transform: `rotate(${(i - (preview.length - 1) / 2) * 8}deg)`, zIndex: i }} />
+            <div key={e.uid} className="absolute top-0 w-14"
+              style={{ left: `${i * 10}px`, transform: `rotate(${(i - (preview.length - 1) / 2) * 8}deg)`, zIndex: i }}>
+              <CardThumb card={e.card} className="w-full" />
+            </div>
           ))
         )}
       </div>
       <div className="min-w-0 flex-1">
         <h2 className="truncate font-semibold">{c.name}</h2>
-        <p className="mt-0.5 text-sm text-neutral-400">{c.cards.length} cards</p>
+        <p className="mt-0.5 text-sm text-neutral-400">{c.cards.length} {c.cards.length === 1 ? 'card' : 'cards'}</p>
         <p className="mt-1 text-sm font-medium tabular-nums text-amber-400">{baht(value)}</p>
       </div>
       <Icon name="chevronRight" className="size-5 text-neutral-600 transition-transform group-hover:translate-x-0.5" />
