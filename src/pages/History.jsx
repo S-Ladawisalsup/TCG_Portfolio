@@ -4,6 +4,7 @@ import Icon from '../components/Icon.jsx'
 import { dayLabel, timeOf } from '../components/format.js'
 import { gameById } from '../data/games.js'
 import { useStore } from '../store.jsx'
+import { cardOf } from '../data/schema.js'
 
 const FILTERS = [
   { id: 'all', label: 'All' },
@@ -56,7 +57,7 @@ export default function History() {
             <ul className="divide-y divide-white/5 overflow-hidden rounded-2xl border border-white/10 bg-neutral-900/50">
               {g.items.map((h) => {
                 const add = h.type === 'add'
-                const card = data.cards[h.cardId] ?? { name: h.cardId, code: '?', gameId: 'onepiece', lang: '?' }
+                const card = cardOf(data, h.cardId)
                 return (
                   <li key={h.id} className="flex items-center gap-3 px-4 py-3">
                     <span className={`grid size-9 shrink-0 place-items-center rounded-full ${
@@ -68,7 +69,7 @@ export default function History() {
                         {card.name}{h.qty > 1 && <span className="ml-1.5 text-neutral-400">×{h.qty}</span>}
                       </p>
                       <p className="truncate text-xs text-neutral-500">
-                        <span className="font-mono">{card.code}</span> · {gameById[card.gameId]?.name} · {card.lang}
+                        <span className="font-mono">{card.code}</span> · {gameById[card.gameId]?.name ?? '—'} · {card.lang}
                       </p>
                       <p className="mt-0.5 truncate text-xs text-neutral-400">
                         {add ? 'Added to ' : 'Removed from '}

@@ -5,7 +5,7 @@ import Icon from '../components/Icon.jsx'
 import CardThumb from '../components/CardThumb.jsx'
 import { baht, dayLabel } from '../components/format.js'
 import { gameById, LANGS } from '../data/games.js'
-import { itemsIn, totalQty, totalValue } from '../data/schema.js'
+import { itemsIn, totalQty, totalValue, cardOf } from '../data/schema.js'
 import { useStore } from '../store.jsx'
 import { navigate } from '../router.js'
 
@@ -27,7 +27,7 @@ export default function CollectionDetail({ id }) {
   const items = itemsIn(data, col.id)
   const games = new Set(items.map((i) => data.cards[i.cardId]?.gameId)).size
   const selected = selectedId && data.items[selectedId]
-  const selectedCard = selected && data.cards[selected.cardId]
+  const selectedCard = selected && cardOf(data, selected.cardId)
   const sheetOpen = !!selected && !selected.deleted
 
   return (
@@ -66,7 +66,7 @@ export default function CollectionDetail({ id }) {
       ) : (
         <ul className="grid grid-cols-3 gap-x-3 gap-y-5 sm:grid-cols-4 lg:grid-cols-6">
           {items.map((item) => {
-            const card = data.cards[item.cardId]
+            const card = cardOf(data, item.cardId)
             return (
               <li key={item.id}>
                 <button onClick={() => setSelectedId(item.id)} aria-label={`${card.code} ×${item.qty}`}
@@ -96,8 +96,8 @@ export default function CollectionDetail({ id }) {
               <dl className="grid min-w-0 flex-1 grid-cols-[auto_1fr] content-start gap-x-3 gap-y-1.5 text-sm">
                 <dt className="text-neutral-500">Name</dt><dd className="truncate">{selectedCard.name}</dd>
                 <dt className="text-neutral-500">Code</dt><dd className="font-mono">{selectedCard.code}</dd>
-                <dt className="text-neutral-500">Game</dt><dd>{gameById[selectedCard.gameId].name}</dd>
-                <dt className="text-neutral-500">Lang</dt><dd>{LANGS[selectedCard.lang]}</dd>
+                <dt className="text-neutral-500">Game</dt><dd>{gameById[selectedCard.gameId]?.name ?? '—'}</dd>
+                <dt className="text-neutral-500">Lang</dt><dd>{LANGS[selectedCard.lang] ?? selectedCard.lang}</dd>
                 <dt className="text-neutral-500">Rarity</dt><dd>{selectedCard.rarity}</dd>
                 <dt className="text-neutral-500">Price</dt><dd className="text-amber-400">{baht(selectedCard.price)}</dd>
                 <dt className="text-neutral-500">Added</dt><dd>{dayLabel(selected.addedAt)}</dd>

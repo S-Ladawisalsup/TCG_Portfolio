@@ -6,7 +6,7 @@ import CardThumb from '../components/CardThumb.jsx'
 import NewCollectionForm from '../components/NewCollectionForm.jsx'
 import { SyncDot } from '../components/SyncStatus.jsx'
 import { baht, plural } from '../components/format.js'
-import { listCollections, itemsIn, totalQty, totalValue } from '../data/schema.js'
+import { listCollections, itemsIn, totalQty, totalValue, cardOf } from '../data/schema.js'
 import { useStore } from '../store.jsx'
 import { navigate } from '../router.js'
 
@@ -71,7 +71,7 @@ function CollectionTile({ data, collection: c }) {
           preview.map((item, i) => (
             <div key={item.id} className="absolute top-0 w-14"
               style={{ left: `${i * 10}px`, transform: `rotate(${(i - (preview.length - 1) / 2) * 8}deg)`, zIndex: i }}>
-              <CardThumb card={data.cards[item.cardId]} className="w-full" />
+              <CardThumb card={cardOf(data, item.cardId)} className="w-full" />
             </div>
           ))
         )}

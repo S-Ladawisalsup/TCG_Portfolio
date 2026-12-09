@@ -6,6 +6,7 @@ import { SyncDot, syncLabel } from '../components/SyncStatus.jsx'
 import { plural } from '../components/format.js'
 import { listCollections, totalQty } from '../data/schema.js'
 import { useStore } from '../store.jsx'
+import { BUILD } from '../components/ErrorBoundary.jsx'
 
 export default function Settings() {
   return (
@@ -15,6 +16,7 @@ export default function Settings() {
         <SyncSection />
         <BackupSection />
         <DataSection />
+        <p className="text-center text-xs text-neutral-600" data-testid="build">Build {BUILD}</p>
       </div>
     </>
   )

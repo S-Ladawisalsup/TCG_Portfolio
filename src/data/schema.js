@@ -45,6 +45,10 @@ export const itemsIn = (d, collectionId) =>
 export const findItem = (d, collectionId, cardId) =>
   Object.values(d.items).find((i) => i.collectionId === collectionId && i.cardId === cardId)
 
+// Never undefined — falls back to a placeholder if the card info is missing
+export const cardOf = (d, cardId) =>
+  d.cards[cardId] ?? { id: cardId, name: 'Unknown card', code: String(cardId).split(':').pop(), gameId: '', lang: '?', rarity: '?', price: 0 }
+
 export const totalQty = (items) => items.reduce((s, i) => s + i.qty, 0)
 export const totalValue = (d, items) => items.reduce((s, i) => s + (d.cards[i.cardId]?.price ?? 0) * i.qty, 0)
 
