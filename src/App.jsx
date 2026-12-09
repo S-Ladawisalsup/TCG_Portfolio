@@ -13,7 +13,11 @@ import { useStore } from './store.jsx'
 export default function App() {
   const route = useRoute()
   const { data } = useStore()
-  useEffect(() => window.scrollTo(0, 0), [route.tab, route.id])
+  // Braces matter: newer browsers return a Promise from scrollTo(), and React would
+  // treat that returned value as a cleanup function and crash on the next navigation.
+  useEffect(() => {
+    window.scrollTo(0, 0)
+  }, [route.tab, route.id])
 
   if (!data) {
     return (

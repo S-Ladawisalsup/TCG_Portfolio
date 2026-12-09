@@ -60,3 +60,21 @@ test('settings shows the build id', async ({ page }) => {
   await openApp(page, '#/settings')
   await expect(page.getByTestId('build')).toHaveText(/Build [0-9a-f]{7}/)
 })
+
+// Newer Chrome returns a Promise from window.scrollTo(). An effect written as
+// `useEffect(() => window.scrollTo(0, 0))` then hands React a non-function
+// "cleanup", which crashes on the next navigation ("l is not a function").
+test('navigation works when scrollTo returns a Promise (Chrome 15x behaviour)', async ({ page }, testInfo) => {
+  await page.addInitScript(() => {
+    const original = window.scrollTo.bind(window)
+    window.scrollTo = (...args) => { original(...args); return Promise.resolve() }
+    Element.prototype.scrollTo = function (...args) { return Promise.resolve() }
+  })
+  await openApp(page)
+  const nav = testInfo.project.name === 'mobile' ? page.locator('nav.fixed.bottom-0') : page.locator('aside nav')
+  for (const label of ['Search', 'History', 'Collection', 'Search']) {
+    await nav.getByRole('link', { name: label }).click()
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(label)
+  }
+  await expect(page.getByText('Something went wrong')).toHaveCount(0)
+})
