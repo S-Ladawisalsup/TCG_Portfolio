@@ -47,10 +47,18 @@ export const findItem = (d, collectionId, cardId) =>
 
 // Never undefined — falls back to a placeholder if the card info is missing
 export const cardOf = (d, cardId) =>
-  d.cards[cardId] ?? { id: cardId, name: 'Unknown card', code: String(cardId).split(':').pop(), gameId: '', lang: '?', rarity: '?', price: 0 }
+  d.cards[cardId] ?? { id: cardId, name: 'Unknown card', code: String(cardId).split(':').pop(), gameId: '', lang: '?', rarity: '?', price: null }
 
 export const totalQty = (items) => items.reduce((s, i) => s + i.qty, 0)
-export const totalValue = (d, items) => items.reduce((s, i) => s + (d.cards[i.cardId]?.price ?? 0) * i.qty, 0)
+// Sum of known prices (cards without a price are skipped); null if none are known
+export function totalValue(d, items) {
+  let sum = null
+  for (const i of items) {
+    const p = d.cards[i.cardId]?.price
+    if (typeof p === 'number') sum = (sum ?? 0) + p * i.qty
+  }
+  return sum
+}
 
 // ---------- operations (pure; caller supplies ids + timestamp) ----------
 export function createCollection(d, { id, name, at }) {

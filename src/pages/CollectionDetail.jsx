@@ -3,7 +3,7 @@ import PageHeader from '../components/PageHeader.jsx'
 import Sheet from '../components/Sheet.jsx'
 import Icon from '../components/Icon.jsx'
 import CardThumb from '../components/CardThumb.jsx'
-import { baht, dayLabel } from '../components/format.js'
+import { money, dayLabel, displayName } from '../components/format.js'
 import { gameById, LANGS } from '../data/games.js'
 import { itemsIn, totalQty, totalValue, cardOf } from '../data/schema.js'
 import { useStore } from '../store.jsx'
@@ -44,7 +44,7 @@ export default function CollectionDetail({ id }) {
       <section className="mb-6 grid grid-cols-3 gap-2 sm:gap-3">
         <Stat label="Cards" value={totalQty(items)} />
         <Stat label="Games" value={games} />
-        <Stat label="Est. value" value={baht(totalValue(data, items))} accent />
+        <Stat label="Est. value" value={money(totalValue(data, items))} accent />
         <p className="col-span-3 rounded-xl border border-dashed border-white/10 px-3 py-2 text-center text-xs text-neutral-500">
           Detailed stats (by game, rarity, price trend) — coming soon
         </p>
@@ -80,7 +80,8 @@ export default function CollectionDetail({ id }) {
                     )}
                   </div>
                   <p className="mt-2 truncate font-mono text-[11px] text-neutral-400">{card.code}</p>
-                  <p className="truncate text-xs font-medium">{card.name}</p>
+                  <p className="truncate text-xs font-medium">{displayName(card)}</p>
+                  {card.variant && card.variant !== 'Normal' && <p className="truncate text-[11px] text-neutral-500">{card.variant}</p>}
                 </button>
               </li>
             )
@@ -92,14 +93,15 @@ export default function CollectionDetail({ id }) {
         {sheetOpen && (
           <>
             <div className="flex gap-4">
-              <CardThumb card={selectedCard} className="w-28" />
+              <CardThumb card={selectedCard} className="w-28" size="large" />
               <dl className="grid min-w-0 flex-1 grid-cols-[auto_1fr] content-start gap-x-3 gap-y-1.5 text-sm">
-                <dt className="text-neutral-500">Name</dt><dd className="truncate">{selectedCard.name}</dd>
+                <dt className="text-neutral-500">Name</dt><dd className="truncate">{displayName(selectedCard)}</dd>
                 <dt className="text-neutral-500">Code</dt><dd className="font-mono">{selectedCard.code}</dd>
+                {selectedCard.variant && <><dt className="text-neutral-500">Version</dt><dd>{selectedCard.variant}</dd></>}
                 <dt className="text-neutral-500">Game</dt><dd>{gameById[selectedCard.gameId]?.name ?? '—'}</dd>
                 <dt className="text-neutral-500">Lang</dt><dd>{LANGS[selectedCard.lang] ?? selectedCard.lang}</dd>
                 <dt className="text-neutral-500">Rarity</dt><dd>{selectedCard.rarity}</dd>
-                <dt className="text-neutral-500">Price</dt><dd className="text-amber-400">{baht(selectedCard.price)}</dd>
+                <dt className="text-neutral-500">Price</dt><dd className="text-amber-400">{money(selectedCard.price, selectedCard.currency)}</dd>
                 <dt className="text-neutral-500">Added</dt><dd>{dayLabel(selected.addedAt)}</dd>
               </dl>
             </div>

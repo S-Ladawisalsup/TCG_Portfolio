@@ -74,3 +74,55 @@ export async function connectSync(page) {
   await page.getByRole('button', { name: 'Connect' }).click()
   await expect(page.getByTestId('sync-status')).toHaveText(/Synced/)
 }
+
+// ---------- fake card-data APIs (punk-records, optcgapi, image proxy) ----------
+const zoro = (img, name = 'Roronoa Zoro') => ({
+  attributes: ['Slash'], card_id: 'OP01-001', category: 'Leader', colors: ['Red'], cost: 5, counter: null,
+  img_url: img, keywords: [], name, pack_id: '569101', power: 5000, rarity: 'Leader', types: ['Supernovas', 'Straw Hat Crew'],
+})
+const EN = 'https://en.onepiece-cardgame.com/images/cardlist/card/'
+const JP = 'https://www.onepiece-cardgame.com/images/cardlist/card/'
+export const FIXTURES = {
+  enIndex: {
+    'OP01-001': zoro(`${EN}OP01-001.png`),
+    'OP01-001_p1': zoro(`${EN}OP01-001_p1.png`),
+    'OP01-001_p2': zoro(`${EN}OP01-001_p2.png`),
+  },
+  jpIndex: {
+    'OP01-001': zoro(`${JP}OP01-001.png`, 'ロロノア・ゾロ'),
+    'OP01-001_p1': zoro(`${JP}OP01-001_p1.png`, 'ロロノア・ゾロ'),
+    'OP01-001_p2': zoro(`${JP}OP01-001_p2.png`, 'ロロノア・ゾロ'),
+    'OP01-001_p3': zoro(`${JP}OP01-001_p3.png`, 'ロロノア・ゾロ'),
+    'P-038': { ...zoro(`${JP}P-038.png`, 'ジュエリー・ボニー'), card_id: 'P-038', rarity: 'Promo' }, // not in English yet
+  },
+  enCard: { id: 'OP01-001', effect: '[DON!! x1] [Your Turn] All of your Characters gain +1000 power.', trigger: null },
+  prices: [
+    { card_image_id: 'OP01-001', market_price: 1.58 },
+    { card_image_id: 'OP01-001_p1', market_price: 644.09 },
+  ],
+}
+// 1×1 transparent PNG
+const PIXEL = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=', 'base64')
+
+export async function mockCardApis(context) {
+  const json = (route, body, status = 200) =>
+    route.fulfill({ status, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(body) })
+  await context.route('https://raw.githubusercontent.com/buhbbl/punk-records/**', (route) => {
+    const path = new URL(route.request().url()).pathname
+    if (path.endsWith('/english/index/cards_by_id.json')) return json(route, FIXTURES.enIndex)
+    if (path.endsWith('/japanese/index/cards_by_id.json')) return json(route, FIXTURES.jpIndex)
+    if (path.endsWith('/english/cards/569101/OP01-001.json')) return json(route, FIXTURES.enCard)
+    return json(route, { message: 'not found' }, 404)
+  })
+  await context.route('https://optcgapi.com/**', (route) =>
+    route.request().url().includes('/OP01-001/') ? json(route, FIXTURES.prices) : json(route, { error: 'Card not found.' }, 404))
+  await context.route('https://images.weserv.nl/**', (route) =>
+    route.fulfill({ status: 200, contentType: 'image/png', headers: { 'access-control-allow-origin': '*' }, body: PIXEL }))
+}
+
+export async function openOnePieceSearch(page, langLabel) {
+  await page.goto('./#/collections')
+  await page.goto('./#/search')
+  await page.getByRole('button', { name: 'One Piece' }).click()
+  await page.getByRole('button', { name: new RegExp(langLabel) }).click()
+}

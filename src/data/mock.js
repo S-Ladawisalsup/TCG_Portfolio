@@ -1,4 +1,4 @@
-// Mock data only — no real card database or API yet.
+// Fake cards for demo data (Settings → Load demo data).
 import { gameById } from './games.js'
 
 const RARITIES = ['C', 'UC', 'R', 'SR', 'SEC']
@@ -18,19 +18,7 @@ export function makeCard(gameId, lang, code, parallel = false) {
     code,
     name: `${gameById[gameId].name} Card ${code.slice(-3)}${parallel ? ' (Parallel)' : ''}`,
     rarity: parallel ? 'SP' : RARITIES[h % RARITIES.length],
-    price: (h % 300000) / 100, // 0–3000 THB, fake
+    price: (h % 30000) / 100, // $0–300, fake
+    currency: 'USD',
   }
-}
-
-export function mockSearch(gameId, lang, query) {
-  const q = query.trim().toUpperCase().replace(/\s+/g, '')
-  if (q.length < 2) return []
-  // Looks like a full code → exact card + a parallel version
-  if (q.includes('-') && /\d{3}$/.test(q)) {
-    return [makeCard(gameId, lang, q), makeCard(gameId, lang, q, true)]
-  }
-  const base = q.endsWith('-') ? q : `${q}-`
-  return Array.from({ length: 6 }, (_, i) =>
-    makeCard(gameId, lang, `${base}${String(i + 1).padStart(3, '0')}`),
-  )
 }

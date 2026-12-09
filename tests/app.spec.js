@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { openApp, loadDemo } from './helpers.js'
+import { openApp, loadDemo, mockCardApis, openOnePieceSearch } from './helpers.js'
 
 const isMobile = (testInfo) => testInfo.project.name === 'mobile'
 
@@ -39,31 +39,34 @@ test('no horizontal scroll on any page', async ({ page }) => {
   }
 })
 
-test('create collection → search → add twice → qty 2 in collection and history', async ({ page }) => {
+test('create collection → search → add twice → qty 2 in collection and history', async ({ page, context }) => {
+  await mockCardApis(context)
   await openApp(page)
   await page.getByRole('button', { name: 'New collection' }).click()
   await page.getByPlaceholder('Collection name').fill('Test Binder')
   await page.getByRole('button', { name: 'Create', exact: true }).click()
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Test Binder')
 
-  await page.goto('./#/search')
-  await page.getByRole('button', { name: 'One Piece' }).click()
-  await page.getByRole('button', { name: /English/ }).click()
-  await page.getByPlaceholder(/Card code/).fill('op02')
-  await expect(page.getByText('6 results')).toBeVisible()
+  await openOnePieceSearch(page, 'English')
+  await page.getByPlaceholder(/Card code/).fill('op01-001')
   for (let i = 0; i < 2; i++) {
-    await page.getByRole('button', { name: 'Add OP02-003' }).click()
+    await page.getByRole('button', { name: 'Add OP01-001_p1' }).click()
     await page.getByRole('dialog').getByRole('button', { name: /Test Binder/ }).click()
     await expect(page.getByRole('status')).toContainText('Added to Test Binder')
   }
 
   await page.goto('./#/collections')
-  await expect(page.locator('main').getByRole('link', { name: /Test Binder/ })).toContainText('2 cards')
-  await page.locator('main').getByRole('link', { name: /Test Binder/ }).click()
-  await expect(page.getByRole('button', { name: 'OP02-003 ×2' })).toBeVisible()
+  const tile = page.locator('main').getByRole('link', { name: /Test Binder/ })
+  await expect(tile).toContainText('2 cards')
+  await expect(tile).toContainText('$1,288.18') // 2 × $644.09
+  await tile.click()
+  await expect(page.getByRole('button', { name: 'OP01-001 ×2' })).toBeVisible()
+  await expect(page.locator('main').getByText('Parallel 1')).toBeVisible()
+  await expect(page.locator('main ul img').first()).toHaveAttribute('src', /weserv.*en\.onepiece-cardgame\.com.*OP01-001_p1/)
 
   await page.goto('./#/history')
   await expect(page.locator('main li')).toHaveCount(2)
+  await expect(page.locator('main li').first()).toContainText('Roronoa Zoro')
   await expect(page.locator('main li').first()).toContainText('Added to Test Binder')
 })
 

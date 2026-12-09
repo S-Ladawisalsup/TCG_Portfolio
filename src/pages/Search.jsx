@@ -1,28 +1,27 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import PageHeader from '../components/PageHeader.jsx'
 import Sheet from '../components/Sheet.jsx'
 import Icon from '../components/Icon.jsx'
 import CardThumb from '../components/CardThumb.jsx'
 import NewCollectionForm from '../components/NewCollectionForm.jsx'
-import { baht, plural } from '../components/format.js'
+import { money, plural, displayName } from '../components/format.js'
 import { GAMES, LANGS, gameById } from '../data/games.js'
-import { mockSearch } from '../data/mock.js'
 import { listCollections, itemsIn, totalQty, findItem } from '../data/schema.js'
+import { loadIndex, searchExact, fetchPrices, priceFor, fetchEffect, parseCode } from '../api/onepiece.js'
 import { useStore } from '../store.jsx'
+
+const CONNECTED = { onepiece: true }
 
 export default function Search() {
   const [gameId, setGameId] = useState(null)
   const [lang, setLang] = useState(null)
-  const [query, setQuery] = useState('')
   const [adding, setAdding] = useState(null)
   const game = gameId && gameById[gameId]
-  const results = useMemo(() => (gameId && lang ? mockSearch(gameId, lang, query) : []), [gameId, lang, query])
 
   const pickGame = (id) => {
     setGameId(id)
     const g = gameById[id]
     setLang(g.langs.length === 1 ? g.langs[0] : null)
-    setQuery('')
   }
 
   return (
@@ -32,21 +31,23 @@ export default function Search() {
       <div className="lg:grid lg:grid-cols-[minmax(0,22rem)_1fr] lg:items-start lg:gap-6">
         <div className="lg:sticky lg:top-6">
           <Step n={1} title="Card game" done={!!game} summary={game?.name}
-            onEdit={() => { setGameId(null); setLang(null); setQuery('') }}>
+            onEdit={() => { setGameId(null); setLang(null) }}>
             <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-2">
               {GAMES.map((g) => (
                 <button key={g.id} onClick={() => pickGame(g.id)}
                   className={`relative flex h-20 items-end overflow-hidden rounded-xl bg-gradient-to-br p-3 text-left text-sm font-bold text-white shadow-lg shadow-black/30 transition-transform active:scale-95 ${g.gradient}`}>
                   <span className="absolute -right-3 -top-3 h-16 w-12 rotate-12 rounded-md border border-white/30 bg-white/10" />
                   <span className="relative drop-shadow">{g.name}</span>
+                  {!CONNECTED[g.id] && (
+                    <span className="absolute right-2 top-2 rounded-full bg-black/40 px-1.5 py-0.5 text-[10px] font-medium">Soon</span>
+                  )}
                 </button>
               ))}
             </div>
           </Step>
 
           {game && (
-            <Step n={2} title="Language" done={!!lang} summary={lang && LANGS[lang]}
-              onEdit={() => { setLang(null); setQuery('') }}>
+            <Step n={2} title="Language" done={!!lang} summary={lang && LANGS[lang]} onEdit={() => setLang(null)}>
               <div className="flex flex-wrap gap-2">
                 {game.langs.map((l) => (
                   <button key={l} onClick={() => setLang(l)}
@@ -55,44 +56,17 @@ export default function Search() {
                   </button>
                 ))}
               </div>
+              {gameId === 'onepiece' && (
+                <p className="mt-3 text-xs text-neutral-500">ข้อความบนการ์ดแสดงเป็นภาษาอังกฤษเสมอ ภาษาที่เลือกมีผลกับรูปการ์ดและราคา</p>
+              )}
             </Step>
           )}
         </div>
 
         {game && lang ? (
-          <section>
-            <label className="relative block">
-              <span className="sr-only">Card code</span>
-              <Icon name="search" className="pointer-events-none absolute left-3.5 top-1/2 size-5 -translate-y-1/2 text-neutral-500" />
-              <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} autoFocus
-                autoCapitalize="characters" autoCorrect="off" spellCheck={false} enterKeyHint="search"
-                placeholder={`Card code, e.g. ${game.hint}`}
-                className="input h-12 w-full pl-11 font-mono text-base uppercase placeholder:normal-case placeholder:font-sans" />
-            </label>
-
-            <p className="mb-2 mt-4 text-xs text-neutral-500">
-              {query.trim().length < 2 ? 'พิมพ์อย่างน้อย 2 ตัวอักษร' : `${results.length} results · mock data`}
-            </p>
-            <ul className="divide-y divide-white/5 overflow-hidden rounded-2xl border border-white/10 bg-neutral-900/50">
-              {results.map((card) => (
-                <li key={card.id} className="flex items-center gap-3 p-3">
-                  <CardThumb card={card} className="w-12" />
-                  <div className="min-w-0 flex-1">
-                    <p className="font-mono text-xs text-neutral-400">{card.code} · {card.lang}</p>
-                    <p className="truncate text-sm font-medium">{card.name}</p>
-                    <p className="text-xs text-neutral-500">{card.rarity} · <span className="text-amber-400">{baht(card.price)}</span></p>
-                  </div>
-                  <button onClick={() => setAdding(card)} aria-label={`Add ${card.code}`}
-                    className="flex h-9 items-center gap-1 rounded-full bg-amber-400 px-3 text-sm font-semibold text-neutral-950 active:scale-95">
-                    <Icon name="plus" className="size-4" strokeWidth={2.5} /><span className="hidden sm:inline">Add</span>
-                  </button>
-                </li>
-              ))}
-              {results.length === 0 && (
-                <li className="px-4 py-10 text-center text-sm text-neutral-500">ผลการค้นหาจะแสดงที่นี่</li>
-              )}
-            </ul>
-          </section>
+          CONNECTED[gameId]
+            ? <OnePieceSearch key={lang} lang={lang} onAdd={setAdding} />
+            : <NotConnected game={game} />
         ) : (
           <div className="hidden rounded-2xl border border-dashed border-white/10 px-6 py-24 text-center text-sm text-neutral-500 lg:block">
             เลือกเกมและภาษาก่อน แล้วช่องค้นหาจะแสดงที่นี่
@@ -102,6 +76,201 @@ export default function Search() {
 
       <AddToCollectionSheet card={adding} onClose={() => setAdding(null)} />
     </>
+  )
+}
+
+function NotConnected({ game }) {
+  return (
+    <div className="rounded-2xl border border-dashed border-white/15 px-6 py-12 text-center">
+      <p className="font-medium">{game.name} — coming soon</p>
+      <p className="mt-1 text-sm text-neutral-400">ยังไม่ได้เชื่อมต่อฐานข้อมูลการ์ดของเกมนี้</p>
+    </div>
+  )
+}
+
+// ---------------- One Piece (live data) ----------------
+function OnePieceSearch({ lang, onAdd }) {
+  const [query, setQuery] = useState('')
+  const [index, setIndex] = useState({ status: 'loading', error: null })
+  const [retry, setRetry] = useState(0)
+  const [results, setResults] = useState([])
+  const [prices, setPrices] = useState({ status: 'idle', map: null })
+  const [detail, setDetail] = useState(null)
+  const { code } = parseCode(query)
+
+  // Download (or read cached) card lists: English for text, plus the selected language for images
+  useEffect(() => {
+    let alive = true
+    setIndex({ status: 'loading', error: null })
+    Promise.all([loadIndex('EN'), lang === 'EN' ? null : loadIndex(lang)])
+      .then(() => alive && setIndex({ status: 'ready', error: null }))
+      .catch((e) => alive && setIndex({ status: 'error', error: e.message }))
+    return () => { alive = false }
+  }, [lang, retry])
+
+  // Exact-match lookup (local, instant once the index is loaded)
+  useEffect(() => {
+    if (index.status !== 'ready' || !code) {
+      setResults([])
+      return
+    }
+    let alive = true
+    searchExact(lang, query).then((r) => alive && setResults(r)).catch(() => alive && setResults([]))
+    return () => { alive = false }
+  }, [index.status, lang, query, code])
+
+  // Prices (English cards only for now)
+  useEffect(() => {
+    if (lang !== 'EN' || results.length === 0) {
+      setPrices({ status: 'idle', map: null })
+      return
+    }
+    let alive = true
+    setPrices({ status: 'loading', map: null })
+    fetchPrices(results[0].code)
+      .then((map) => alive && setPrices({ status: 'done', map }))
+      .catch(() => alive && setPrices({ status: 'error', map: null }))
+    return () => { alive = false }
+  }, [lang, results])
+
+  const withPrice = (card) => ({ ...card, price: priceFor(card, prices.map) })
+  const priceText = (card) => (prices.status === 'loading' ? '…' : money(priceFor(card, prices.map), 'USD'))
+
+  return (
+    <section>
+      <label className="relative block">
+        <span className="sr-only">Card code</span>
+        <Icon name="search" className="pointer-events-none absolute left-3.5 top-1/2 size-5 -translate-y-1/2 text-neutral-500" />
+        <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} autoFocus
+          autoCapitalize="characters" autoCorrect="off" spellCheck={false} enterKeyHint="search"
+          placeholder="Card code, e.g. OP01-001"
+          className="input h-12 w-full pl-11 font-mono text-base uppercase placeholder:normal-case placeholder:font-sans" />
+      </label>
+
+      <p className="mb-2 mt-4 min-h-4 text-xs text-neutral-500" data-testid="search-status">
+        {index.status === 'loading' && 'กำลังโหลดรายการการ์ด… (ครั้งแรกเท่านั้น ประมาณ 150 KB)'}
+        {index.status === 'ready' && !code && 'พิมพ์รหัสการ์ดให้ครบ เช่น OP01-001, ST01-012, EB01-001, P-001'}
+        {index.status === 'ready' && code && results.length > 0 &&
+          `${plural(results.length, 'version')} · รูป${lang === 'EN' ? 'ภาษาอังกฤษ · ราคา TCGplayer (USD)' : `${LANGS[lang]} · ราคา: ยังไม่มีข้อมูล`}`}
+      </p>
+
+      {index.status === 'error' && (
+        <div className="rounded-2xl border border-rose-500/30 bg-rose-500/5 px-4 py-6 text-center text-sm" role="alert">
+          <p className="text-rose-300">{index.error}</p>
+          <button onClick={() => setRetry((n) => n + 1)} className="btn-secondary mt-3 h-10">Try again</button>
+        </div>
+      )}
+
+      {index.status === 'ready' && code && results.length === 0 && (
+        <div className="rounded-2xl border border-dashed border-white/15 px-6 py-10 text-center text-sm">
+          <p className="font-medium">ไม่พบการ์ดรหัส <span className="font-mono">{code}</span></p>
+          <p className="mt-1 text-neutral-500">ค้นหาแบบรหัสตรงทุกตัวอักษร (exact match) เช่น OP01-001</p>
+        </div>
+      )}
+
+      {results.length > 0 && (
+        <ul className="divide-y divide-white/5 overflow-hidden rounded-2xl border border-white/10 bg-neutral-900/50">
+          {results.map((card) => (
+            <li key={card.id} className="flex items-center gap-3 p-3">
+              <button onClick={() => setDetail(withPrice(card))} className="flex min-w-0 flex-1 items-center gap-3 text-left"
+                aria-label={`Details ${card.variantId}`}>
+                <CardThumb card={card} className="w-14" />
+                <div className="min-w-0 flex-1">
+                  <p className="font-mono text-xs text-neutral-400">{card.code} · {card.variant}</p>
+                  <p className="truncate text-sm font-medium">{displayName(card)}</p>
+                  {!card.name && <p className="text-xs text-amber-400/80">Not released in English yet</p>}
+                  <p className="text-xs text-neutral-500">
+                    {card.rarity}{card.category ? ` · ${card.category}` : ''} ·{' '}
+                    <span className="text-amber-400" data-testid="price">{priceText(card)}</span>
+                  </p>
+                </div>
+              </button>
+              <button onClick={() => onAdd(withPrice(card))} aria-label={`Add ${card.variantId}`}
+                className="flex h-9 shrink-0 items-center gap-1 rounded-full bg-amber-400 px-3 text-sm font-semibold text-neutral-950 active:scale-95">
+                <Icon name="plus" className="size-4" strokeWidth={2.5} /><span className="hidden sm:inline">Add</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <p className="mt-6 text-[11px] leading-relaxed text-neutral-600">
+        Card data: <a className="underline" href="https://github.com/buhbbl/punk-records" target="_blank" rel="noreferrer">punk-records</a>
+        {' '}(official site data) · Prices: <a className="underline" href="https://optcgapi.com" target="_blank" rel="noreferrer">optcgapi.com</a>
+        {' '}· © Eiichiro Oda/Shueisha, Toei Animation, Bandai
+      </p>
+
+      <CardDetailSheet card={detail} onClose={() => setDetail(null)}
+        onAdd={(c) => { setDetail(null); onAdd(c) }} />
+    </section>
+  )
+}
+
+function CardDetailSheet({ card, onClose, onAdd }) {
+  const [effect, setEffect] = useState({ status: 'idle', data: null })
+
+  useEffect(() => {
+    if (!card) return
+    let alive = true
+    setEffect({ status: 'loading', data: null })
+    fetchEffect(card)
+      .then((data) => alive && setEffect({ status: 'done', data }))
+      .catch(() => alive && setEffect({ status: 'error', data: null }))
+    return () => { alive = false }
+  }, [card])
+
+  const rows = card ? [
+    ['Rarity', card.rarity],
+    ['Type', card.category],
+    ['Color', card.colors.join(' / ')],
+    ['Cost', card.cost],
+    ['Power', card.power],
+    ['Counter', card.counter],
+    ['Attribute', card.attributes.join(' / ')],
+    ['Traits', card.types.join(' / ')],
+  ].filter(([, v]) => v !== null && v !== undefined && v !== '') : []
+
+  return (
+    <Sheet open={!!card} onClose={onClose} title="Card details">
+      {card && (
+        <>
+          <CardThumb card={card} className="mx-auto w-48 sm:w-56" size="large" />
+          <div className="mt-4 text-center">
+            <p className="text-lg font-semibold">{displayName(card)}</p>
+            <p className="font-mono text-xs text-neutral-400">{card.code} · {card.variant} · {card.lang} image</p>
+            <p className="mt-1 text-xl font-semibold text-amber-400" data-testid="detail-price">{money(card.price, card.currency)}</p>
+          </div>
+
+          {card.name ? (
+            <>
+              <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 rounded-xl bg-white/5 p-3 text-sm">
+                {rows.map(([k, v]) => (
+                  <div key={k} className="contents"><dt className="text-neutral-500">{k}</dt><dd>{v}</dd></div>
+                ))}
+              </dl>
+              <div className="mt-3 rounded-xl bg-white/5 p-3 text-sm leading-relaxed" data-testid="effect">
+                {effect.status === 'loading' && <span className="text-neutral-500">Loading effect…</span>}
+                {effect.status === 'error' && <span className="text-neutral-500">Could not load effect text</span>}
+                {effect.status === 'done' && (
+                  <>
+                    <p className="whitespace-pre-line">{effect.data?.effect ?? '—'}</p>
+                    {effect.data?.trigger && <p className="mt-2 text-neutral-300"><b>Trigger</b> {effect.data.trigger}</p>}
+                  </>
+                )}
+              </div>
+            </>
+          ) : (
+            <p className="mt-4 rounded-xl bg-white/5 p-3 text-sm text-neutral-400">
+              This card is not released in English yet, so English text is not available.
+            </p>
+          )}
+
+          <button onClick={() => onAdd(card)} className="btn-primary mt-4 h-11 w-full">
+            <Icon name="plus" className="size-5" strokeWidth={2} /> Add to collection
+          </button>
+        </>
+      )}
+    </Sheet>
   )
 }
 
@@ -138,8 +307,8 @@ function AddToCollectionSheet({ card, onClose }) {
           <div className="mb-4 flex items-center gap-3 rounded-xl bg-white/5 p-3">
             <CardThumb card={card} className="w-10" />
             <div className="min-w-0">
-              <p className="font-mono text-xs text-neutral-400">{card.code}</p>
-              <p className="truncate text-sm font-medium">{card.name}</p>
+              <p className="font-mono text-xs text-neutral-400">{card.code}{card.variant ? ` · ${card.variant}` : ''} · {card.lang}</p>
+              <p className="truncate text-sm font-medium">{displayName(card)}</p>
             </div>
           </div>
           <ul className="mb-4 space-y-1.5">
@@ -147,16 +316,16 @@ function AddToCollectionSheet({ card, onClose }) {
               const owned = findItem(data, c.id, card.id)
               const ownedQty = owned && !owned.deleted ? owned.qty : 0
               return (
-              <li key={c.id}>
-                <button onClick={() => add(c.id, c.name)}
-                  className="flex w-full items-center justify-between rounded-xl border border-white/10 px-4 py-3 text-left text-sm transition-colors hover:border-amber-400/50 hover:bg-amber-400/5 active:scale-[0.99]">
-                  <span className="truncate font-medium">{c.name}</span>
-                  <span className="ml-3 shrink-0 text-xs text-neutral-500">
-                    {ownedQty > 0 && <span className="mr-2 font-semibold text-amber-400">has ×{ownedQty}</span>}
-                    {plural(totalQty(itemsIn(data, c.id)), 'card')}
-                  </span>
-                </button>
-              </li>
+                <li key={c.id}>
+                  <button onClick={() => add(c.id, c.name)}
+                    className="flex w-full items-center justify-between rounded-xl border border-white/10 px-4 py-3 text-left text-sm transition-colors hover:border-amber-400/50 hover:bg-amber-400/5 active:scale-[0.99]">
+                    <span className="truncate font-medium">{c.name}</span>
+                    <span className="ml-3 shrink-0 text-xs text-neutral-500">
+                      {ownedQty > 0 && <span className="mr-2 font-semibold text-amber-400">has ×{ownedQty}</span>}
+                      {plural(totalQty(itemsIn(data, c.id)), 'card')}
+                    </span>
+                  </button>
+                </li>
               )
             })}
           </ul>

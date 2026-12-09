@@ -1,5 +1,14 @@
-export const baht = (n) =>
-  `฿${n.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`
+const SYMBOL = { USD: '$', THB: '฿', JPY: '¥' }
+
+// null/undefined price → "-" (unknown)
+export function money(n, currency = 'USD') {
+  if (n == null || Number.isNaN(n)) return '-'
+  const digits = currency === 'JPY' ? 0 : 2
+  return `${SYMBOL[currency] ?? ''}${n.toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits })}`
+}
+
+// English name, else the local name (card not released in English yet), else the code
+export const displayName = (card) => card?.name ?? card?.localName ?? card?.code ?? 'Unknown card'
 
 export const timeOf = (t) =>
   new Date(t).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import PageHeader from '../components/PageHeader.jsx'
 import Icon from '../components/Icon.jsx'
-import { dayLabel, timeOf } from '../components/format.js'
+import { dayLabel, timeOf, displayName } from '../components/format.js'
 import { gameById } from '../data/games.js'
 import { useStore } from '../store.jsx'
 import { cardOf } from '../data/schema.js'
@@ -66,7 +66,7 @@ export default function History() {
                     </span>
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-medium">
-                        {card.name}{h.qty > 1 && <span className="ml-1.5 text-neutral-400">×{h.qty}</span>}
+                        {displayName(card)}{h.qty > 1 && <span className="ml-1.5 text-neutral-400">×{h.qty}</span>}
                       </p>
                       <p className="truncate text-xs text-neutral-500">
                         <span className="font-mono">{card.code}</span> · {gameById[card.gameId]?.name ?? '—'} · {card.lang}

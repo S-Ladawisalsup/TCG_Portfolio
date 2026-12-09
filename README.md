@@ -42,10 +42,21 @@ If you rename the repo or add a custom domain you own, update `base` in `vite.co
 - **Backup:** Export/Import JSON in Settings (import merges, never overwrites).
 - Schema: see the header comment in `src/data/schema.js`.
 
+## Card data (One Piece)
+
+| What | Source | Notes |
+|---|---|---|
+| Card list + English text | [punk-records](https://github.com/buhbbl/punk-records) (raw.githubusercontent.com) | Daily scrape of the official site. Index cached in IndexedDB for 24 h |
+| Card images (EN / JP) | Official site, via [images.weserv.nl](https://images.weserv.nl) | Official site blocks cross-site images (`CORP: same-site`); weserv proxies + resizes |
+| Prices (EN, USD) | [optcgapi.com](https://optcgapi.com) | TCGplayer market price; JP prices not available yet (`-`) |
+
+Search is **exact match** on the card code (`OP01-001`, or one version: `OP01-001_p1`).
+Text is always English; the language choice only changes the image and price.
+
 ## Testing & screenshots (Playwright)
 
 ```bash
-npm test             # e2e tests on mobile (Pixel 7) + desktop (1440px)
+npm test             # e2e tests on mobile (Pixel 7) + desktop (1440px); card APIs are faked
 npm run screenshots  # PNGs of every page at mobile/tablet/desktop → screenshots/
 ```
 

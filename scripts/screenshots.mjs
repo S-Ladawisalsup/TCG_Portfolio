@@ -25,11 +25,13 @@ const PAGES = {
     await page.goto(`${BASE}#/search`)
     await page.getByRole('button', { name: 'One Piece' }).click()
     await page.getByRole('button', { name: /English/ }).click()
-    await page.getByPlaceholder(/Card code/).fill('OP01')
+    await page.getByPlaceholder(/Card code/).fill('OP01-001')
+    await page.getByRole('button', { name: 'Add OP01-001', exact: true }).waitFor()
+    await page.waitForFunction(() => [...document.querySelectorAll('main img')].every((i) => i.complete), null, { timeout: 60_000 })
   },
   // runs right after search-results, so the results are already on screen
   'add-sheet': async (page) => {
-    await page.getByRole('button', { name: 'Add OP01-001' }).click()
+    await page.getByRole('button', { name: 'Add OP01-001', exact: true }).click()
   },
   history: '#/history',
   settings: '#/settings',
@@ -41,7 +43,7 @@ const errors = []
 for (const [vpName, vp] of Object.entries(VIEWPORTS)) {
   const ctx = await browser.newContext(vp)
   const page = await ctx.newPage()
-  page.setDefaultTimeout(10_000)
+  page.setDefaultTimeout(30_000) // real card APIs + image proxy
   page.on('pageerror', (e) => errors.push(`[${vpName}] ${e.message}`))
   page.on('console', (m) => m.type() === 'error' && errors.push(`[${vpName}] console: ${m.text()}`))
   await page.goto(BASE)
