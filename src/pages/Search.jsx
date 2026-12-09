@@ -4,9 +4,10 @@ import Sheet from '../components/Sheet.jsx'
 import Icon from '../components/Icon.jsx'
 import CardThumb from '../components/CardThumb.jsx'
 import NewCollectionForm from '../components/NewCollectionForm.jsx'
-import { baht } from '../components/format.js'
+import { baht, plural } from '../components/format.js'
 import { GAMES, LANGS, gameById } from '../data/games.js'
 import { mockSearch } from '../data/mock.js'
+import { listCollections, itemsIn, totalQty, findItem } from '../data/schema.js'
 import { useStore } from '../store.jsx'
 
 export default function Search() {
@@ -124,9 +125,9 @@ function Step({ n, title, done, summary, onEdit, children }) {
 }
 
 function AddToCollectionSheet({ card, onClose }) {
-  const { state, addCard, createCollection, notify } = useStore()
+  const { data, changeQty, createCollection, notify } = useStore()
   const add = (id, name) => {
-    addCard(id, card)
+    changeQty(id, card, 1)
     notify(`Added to ${name}`)
     onClose()
   }
@@ -142,15 +143,22 @@ function AddToCollectionSheet({ card, onClose }) {
             </div>
           </div>
           <ul className="mb-4 space-y-1.5">
-            {state.collections.map((c) => (
+            {listCollections(data).map((c) => {
+              const owned = findItem(data, c.id, card.id)
+              const ownedQty = owned && !owned.deleted ? owned.qty : 0
+              return (
               <li key={c.id}>
                 <button onClick={() => add(c.id, c.name)}
                   className="flex w-full items-center justify-between rounded-xl border border-white/10 px-4 py-3 text-left text-sm transition-colors hover:border-amber-400/50 hover:bg-amber-400/5 active:scale-[0.99]">
                   <span className="truncate font-medium">{c.name}</span>
-                  <span className="ml-3 text-xs text-neutral-500">{c.cards.length} {c.cards.length === 1 ? 'card' : 'cards'}</span>
+                  <span className="ml-3 shrink-0 text-xs text-neutral-500">
+                    {ownedQty > 0 && <span className="mr-2 font-semibold text-amber-400">has ×{ownedQty}</span>}
+                    {plural(totalQty(itemsIn(data, c.id)), 'card')}
+                  </span>
                 </button>
               </li>
-            ))}
+              )
+            })}
           </ul>
           <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-neutral-500">Or create new</p>
           <NewCollectionForm label="Create & add" onCreate={(name) => add(createCollection(name), name)} />

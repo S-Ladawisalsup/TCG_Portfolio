@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 
 // Hash routing works on GitHub Pages without 404 tricks:
-// #/collections, #/collections/<id>, #/search, #/history
-export const TABS = ['collections', 'search', 'history']
+// #/collections, #/collections/<id>, #/search, #/history, #/settings
+export const TABS = ['collections', 'search', 'history', 'settings']
 
 function parse() {
   const [tab, id] = window.location.hash.replace(/^#\/?/, '').split('/')

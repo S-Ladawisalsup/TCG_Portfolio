@@ -4,6 +4,17 @@ export const baht = (n) =>
 export const timeOf = (t) =>
   new Date(t).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
 
+export function timeAgo(t) {
+  if (!t) return 'never'
+  const s = Math.round((Date.now() - new Date(t).getTime()) / 1000)
+  if (s < 45) return 'just now'
+  if (s < 3600) return `${Math.round(s / 60)} min ago`
+  if (s < 86400) return `${Math.round(s / 3600)} h ago`
+  return new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
+}
+
+export const plural = (n, word) => `${n} ${n === 1 ? word : `${word}s`}`
+
 export function dayLabel(t) {
   const d = new Date(t)
   const today = new Date()

@@ -1,20 +1,32 @@
 import { useEffect } from 'react'
-import Sidebar from './components/Sidebar.jsx'
+import Sidebar, { Logo } from './components/Sidebar.jsx'
 import BottomNav from './components/BottomNav.jsx'
 import Toast from './components/Toast.jsx'
 import Collections from './pages/Collections.jsx'
 import CollectionDetail from './pages/CollectionDetail.jsx'
 import Search from './pages/Search.jsx'
 import History from './pages/History.jsx'
+import Settings from './pages/Settings.jsx'
 import { useRoute } from './router.js'
+import { useStore } from './store.jsx'
 
 export default function App() {
   const route = useRoute()
+  const { data } = useStore()
   useEffect(() => window.scrollTo(0, 0), [route.tab, route.id])
+
+  if (!data) {
+    return (
+      <div className="grid min-h-dvh place-items-center" aria-busy="true">
+        <div className="animate-pulse"><Logo /></div>
+      </div>
+    )
+  }
 
   let page
   if (route.tab === 'search') page = <Search />
   else if (route.tab === 'history') page = <History />
+  else if (route.tab === 'settings') page = <Settings />
   else if (route.id) page = <CollectionDetail key={route.id} id={route.id} />
   else page = <Collections />
 

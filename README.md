@@ -28,6 +28,20 @@ If you rename the repo or add a custom domain you own, update `base` in `vite.co
 - Safe-area insets (`pt-safe`, `pb-safe`) for iPhone notch / home indicator
 - Automatic dark mode via `prefers-color-scheme`
 
+## Data storage & sync
+
+- Data lives in **IndexedDB** on each device (works offline).
+- **Sync (optional):** Settings → *Sync with GitHub* stores everything in one JSON file
+  in a **private** repo you own, so every device sees the same data. No backend.
+  - Create a private repo (e.g. `tcg-data`) and a **fine-grained token** limited to that
+    repo with *Contents: Read and write*. Enter it on each device; it stays in that
+    device's browser only.
+  - Edits push ~1.5 s after the last change; the app pulls on start, on focus and when
+    back online. Concurrent writes are detected (file `sha`) and merged by record id,
+    with deletes kept as tombstones.
+- **Backup:** Export/Import JSON in Settings (import merges, never overwrites).
+- Schema: see the header comment in `src/data/schema.js`.
+
 ## Testing & screenshots (Playwright)
 
 ```bash

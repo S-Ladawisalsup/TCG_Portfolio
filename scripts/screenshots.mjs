@@ -18,7 +18,7 @@ const VIEWPORTS = {
 }
 const PAGES = {
   collections: '#/collections',
-  'collection-detail': '#/collections/main',
+  'collection-detail': '#/collections/demo-main',
   search: '#/search',
   'search-results': async (page) => {
     await page.goto(`${BASE}#/collections`) // leave and re-enter to reset the search steps
@@ -32,6 +32,7 @@ const PAGES = {
     await page.getByRole('button', { name: 'Add OP01-001' }).click()
   },
   history: '#/history',
+  settings: '#/settings',
 }
 
 mkdirSync(OUT, { recursive: true })
@@ -44,7 +45,10 @@ for (const [vpName, vp] of Object.entries(VIEWPORTS)) {
   page.on('pageerror', (e) => errors.push(`[${vpName}] ${e.message}`))
   page.on('console', (m) => m.type() === 'error' && errors.push(`[${vpName}] console: ${m.text()}`))
   await page.goto(BASE)
-  await page.evaluate(() => localStorage.clear())
+  await page.screenshot({ path: `${OUT}/${vpName}-empty.png` })
+  await page.goto(`${BASE}#/settings`)
+  await page.getByRole('button', { name: 'Load demo data' }).click()
+  await page.getByRole('status').waitFor({ state: 'detached' }) // let the toast fade
   for (const [name, target] of Object.entries(PAGES)) {
     try {
       if (typeof target === 'string') await page.goto(`${BASE}${target}`)

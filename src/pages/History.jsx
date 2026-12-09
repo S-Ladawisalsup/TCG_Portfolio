@@ -12,10 +12,10 @@ const FILTERS = [
 ]
 
 export default function History() {
-  const { state } = useStore()
+  const { data } = useStore()
   const [filter, setFilter] = useState('all')
-  const items = state.history.filter((h) => filter === 'all' || h.type === filter)
-  const existing = new Set(state.collections.map((c) => c.id))
+  const items = data.history.filter((h) => filter === 'all' || h.type === filter)
+  const exists = (id) => data.collections[id] && !data.collections[id].deleted
 
   const groups = []
   for (const h of items) {
@@ -30,7 +30,7 @@ export default function History() {
 
       <div className="mb-5 flex gap-2">
         {FILTERS.map((f) => {
-          const count = f.id === 'all' ? state.history.length : state.history.filter((h) => h.type === f.id).length
+          const count = f.id === 'all' ? data.history.length : data.history.filter((h) => h.type === f.id).length
           const active = filter === f.id
           return (
             <button key={f.id} onClick={() => setFilter(f.id)}
@@ -56,6 +56,7 @@ export default function History() {
             <ul className="divide-y divide-white/5 overflow-hidden rounded-2xl border border-white/10 bg-neutral-900/50">
               {g.items.map((h) => {
                 const add = h.type === 'add'
+                const card = data.cards[h.cardId] ?? { name: h.cardId, code: '?', gameId: 'onepiece', lang: '?' }
                 return (
                   <li key={h.id} className="flex items-center gap-3 px-4 py-3">
                     <span className={`grid size-9 shrink-0 place-items-center rounded-full ${
@@ -63,13 +64,15 @@ export default function History() {
                       <Icon name={add ? 'plus' : 'minus'} className="size-4" strokeWidth={2.5} />
                     </span>
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-medium">{h.card.name}</p>
+                      <p className="truncate text-sm font-medium">
+                        {card.name}{h.qty > 1 && <span className="ml-1.5 text-neutral-400">×{h.qty}</span>}
+                      </p>
                       <p className="truncate text-xs text-neutral-500">
-                        <span className="font-mono">{h.card.code}</span> · {gameById[h.card.gameId].name} · {h.card.lang}
+                        <span className="font-mono">{card.code}</span> · {gameById[card.gameId]?.name} · {card.lang}
                       </p>
                       <p className="mt-0.5 truncate text-xs text-neutral-400">
                         {add ? 'Added to ' : 'Removed from '}
-                        {existing.has(h.collectionId) ? (
+                        {exists(h.collectionId) ? (
                           <a href={`#/collections/${encodeURIComponent(h.collectionId)}`} className="text-neutral-200 underline-offset-2 hover:underline">{h.collectionName}</a>
                         ) : (
                           <span className="text-neutral-500 line-through">{h.collectionName}</span>
