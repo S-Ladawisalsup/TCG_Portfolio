@@ -5,7 +5,7 @@ on:
     branches: [master]
   workflow_dispatch:
   schedule:
-    - cron: '30 3 * * *' # daily 03:30 UTC — refresh CN One Piece + Yu-Gi-Oh! data
+    - cron: '30 3 * * *' # daily 03:30 UTC — refresh CN One Piece, Yu-Gi-Oh!, Pokémon JP prices
 
 permissions:
   contents: read
@@ -30,6 +30,8 @@ jobs:
         run: npm run fetch:cn
       - name: Fetch Yu-Gi-Oh! card data (YGOPRODeck)
         run: npm run fetch:ygo
+      - name: Fetch Pokémon JP prices (tcgcsv)
+        run: npm run fetch:pkm
       - run: npm run build
       - uses: actions/upload-pages-artifact@v3
         with:

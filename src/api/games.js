@@ -2,6 +2,7 @@
 import * as op from './onepiece.js'
 import * as ygo from './yugioh.js'
 import * as lor from './lorcana.js'
+import * as pkm from './pokemon.js'
 
 const onepiece = {
   prepare: (lang) => Promise.all([op.loadIndex('EN'), lang === 'EN' ? null : op.loadIndex(lang)]),
@@ -65,4 +66,23 @@ const lorcana = {
   loadingSize: () => 'ไม่กี่ KB',
 }
 
-export const SEARCH_APIS = { onepiece, yugioh, lorcana }
+const PKM_EXAMPLES = { EN: 'SVI-025, PAL-001, SV03.5-151', JP: 'SV8-025, SV1S-001, M2a-001', TH: 'SV8a-025, SV1S-001' }
+
+const pokemon = {
+  prepare: pkm.prepare,
+  parse: (q) => pkm.parseCode(q).code,
+  isComplete: pkm.isComplete,
+  remote: () => true,
+  search: pkm.search,
+  prices: () => null,
+  priceFor: (card) => card.price,
+  effect: pkm.effect,
+  detailRows: pkm.detailRows,
+  placeholder: (lang) => `Set-number, e.g. ${PKM_EXAMPLES[lang].split(',')[0]}`,
+  examples: (lang) => PKM_EXAMPLES[lang],
+  priceSource: (lang) => (lang === 'EN' ? 'ราคา TCGplayer (แปลงเป็นบาท)' : lang === 'JP' ? 'ราคา TCGplayer Japan (แปลงเป็นบาท)' : null),
+  priceNote: 'TCGplayer',
+  loadingSize: () => 'ไม่กี่สิบ KB',
+}
+
+export const SEARCH_APIS = { onepiece, yugioh, lorcana, pokemon }

@@ -70,6 +70,16 @@ Yu-Gi-Oh! codes differ per language — type the code printed on the card (`LOB-
 | Card data, English text, EN images, prices | [Lorcast](https://lorcast.com) | Exact `set-number` (e.g. `1-115`, `P1-1`); versions Normal / Foil from which TCGplayer prices exist. Answers cached 12 h |
 | JP images | Takara Tomy card images | URL built from the English data: `{NNN}_DLCS{set}_{Name}_{Version}_JA.png` — verified for sets 11+ (57/58). Sets 1–10 use an unknown naming → "no JP image". JP prices: none |
 
+## Card data (Pokémon)
+
+| What | Source | Notes |
+|---|---|---|
+| Cards + images (EN / JP / TH) | [TCGdex](https://tcgdex.dev) | Exact `SET-NUMBER` as printed: EN uses the set abbreviation (`SVI-025`, resolved via TCGdex's abbreviation filter), JP/TH the set code (`SV8-025`). Versions from TCGdex variants (Normal / Reverse Holo / Holo / 1st Edition) |
+| English text | EN card itself; JP/TH: English **Pokémon name** from the Pokédex number | TCGdex has no English translation of Asian sets (numbering differs), so JP/TH attack text stays in the card's language, labelled |
+| EN prices | TCGplayer via TCGdex | |
+| JP prices | TCGplayer *Pokemon Japan* via [tcgcsv](https://tcgcsv.com) | No CORS → `npm run fetch:pkm` (GitHub Actions daily + every deploy) writes `public/data/pokemon-jp-prices.json` |
+| TH prices / CN | — | No source yet (CN: no suitable Simplified-Chinese database) |
+
 Search is **exact match** on the card code (`OP01-001`, or one version: `OP01-001_p1`).
 Text is always English; the language choice only changes the image and price.
 

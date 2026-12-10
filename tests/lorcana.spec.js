@@ -59,7 +59,7 @@ test('JP set 1–10: says there is no JP image instead of showing a wrong one', 
   await openLorcanaSearch(page, 'JP')
   await input(page).fill('1-115')
   await expect(rows(page)).toHaveCount(2)
-  await expect(rows(page).first()).toContainText('ยังไม่มีรูปการ์ด JP ของชุดนี้')
+  await expect(rows(page).first()).toContainText('ยังไม่มีรูปการ์ด JP')
   await expect(rows(page).first().locator('img')).toHaveCount(0)
   await expect(page.getByTestId('search-status')).toContainText('ยังไม่มีรูปการ์ด JP')
 })

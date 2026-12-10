@@ -77,9 +77,9 @@ test('card list download failure shows an error with retry', async ({ page, cont
 
 test('other games are marked as coming soon', async ({ page }) => {
   await page.goto('./#/search')
-  await page.getByRole('button', { name: /Pokémon/ }).click()
+  await page.getByRole('button', { name: /Vanguard/ }).click()
   await page.getByRole('button', { name: 'EN', exact: true }).click()
-  await expect(page.getByText('Pokémon — coming soon')).toBeVisible()
+  await expect(page.getByText('Vanguard — coming soon')).toBeVisible()
 })
 
 test('game tiles have artwork backgrounds', async ({ page }) => {
@@ -92,8 +92,8 @@ test('game tiles have artwork backgrounds', async ({ page }) => {
 
 test('language buttons show code + flag, full name on hover', async ({ page }) => {
   await page.goto('./#/search')
-  await page.getByRole('button', { name: /Pokémon/ }).click()
-  for (const [code, name] of [['EN', 'English'], ['JP', '日本語'], ['TH', 'ไทย'], ['KR', '한국어'], ['CN', '中文']]) {
+  await page.getByRole('button', { name: /Vanguard/ }).click()
+  for (const [code, name] of [['EN', 'English'], ['JP', '日本語'], ['TH', 'ไทย']]) {
     const btn = page.getByRole('button', { name: code, exact: true })
     await expect(btn).toHaveAttribute('title', name)
     await expect(btn.locator('svg')).toHaveCount(1)

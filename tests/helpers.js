@@ -244,6 +244,68 @@ export async function openLorcanaSearch(page, lang) {
   await page.getByRole('button', { name: lang, exact: true }).click()
 }
 
+// ---------- fake TCGdex + JP price file ----------
+const pkmCard = (id, localId, name, extra = {}) => ({
+  id, localId, name, category: 'Pokemon', rarity: 'Common', hp: 60, types: ['Grass'], stage: 'Basic',
+  variants: { normal: true, reverse: false, holo: false, firstEdition: false },
+  image: `https://assets.tcgdex.net/x/${id}`, attacks: [{ cost: ['Colorless', 'Colorless'], name: 'Tackle', damage: 30 }],
+  weaknesses: [{ type: 'Fire', value: '×2' }], retreat: 1, ...extra,
+})
+export const TCGDEX = {
+  sets: {
+    en: [{ id: 'sv01', name: 'Scarlet & Violet' }, { id: 'sv03.5', name: '151' }],
+    ja: [{ id: 'SV8', name: '超電ブレイカー' }, { id: 'M2a', name: 'MEGAドリームex' }],
+    th: [{ id: 'SV1S', name: 'สการ์เล็ต ex' }],
+  },
+  abbr: { SVI: [{ id: 'sv01' }], MEW: [{ id: 'sv03.5' }] },
+  set: {
+    'en/sv01': { id: 'sv01', name: 'Scarlet & Violet', abbreviation: { official: 'SVI' }, cards: [{ id: 'sv01-025', localId: '025', name: 'Toedscool' }] },
+    'en/sv03.5': { id: 'sv03.5', name: '151', abbreviation: { official: 'MEW' }, cards: [{ id: 'sv03.5-151', localId: '151', name: 'Mew ex' }] },
+    'ja/SV8': { id: 'SV8', name: '超電ブレイカー', cards: [{ id: 'SV8-025', localId: '025', name: 'ヒンバス' }] },
+    'ja/M2a': { id: 'M2a', name: 'MEGAドリームex', cards: [{ id: 'M2a-001', localId: '001', name: 'カイロス' }] },
+    'th/SV1S': { id: 'SV1S', name: 'สการ์เล็ต ex', cards: [{ id: 'SV1S-001', localId: '001', name: 'ซาโบเนีย' }] },
+  },
+  card: {
+    'en/sv01-025': pkmCard('sv01-025', '025', 'Toedscool', {
+      variants: { normal: true, reverse: true, holo: false, firstEdition: false },
+      pricing: { tcgplayer: { normal: { marketPrice: 0.09 }, 'reverse-holofoil': { marketPrice: 0.24 } } },
+    }),
+    'en/sv03.5-151': pkmCard('sv03.5-151', '151', 'Mew ex', { rarity: 'Double rare', variants: { holo: true }, pricing: { tcgplayer: { holofoil: { marketPrice: 6.65 } } } }),
+    'ja/SV8-025': pkmCard('SV8-025', '025', 'ヒンバス', { dexId: [349], attacks: [{ name: 'はねる', damage: 10 }] }),
+    'ja/M2a-001': pkmCard('M2a-001', '001', 'メガカイロスex', { dexId: [127], image: undefined, rarity: 'None' }),
+    'th/SV1S-001': pkmCard('SV1S-001', '001', 'ซาโบเนีย', { dexId: [331], abilities: [{ type: 'Ability', name: 'หนามโต้กลับ', effect: 'วางตัวนับแดเมจ 3 ตัว' }] }),
+  },
+  dex: { 349: 'Feebas', 127: 'Pinsir', 331: 'Cacnea' },
+  jpPrices: { generatedAt: '2026-12-10T03:30:00Z', sets: { SV8: { '025': { Normal: 0.24 } } } },
+}
+
+export async function mockPokemon(context) {
+  const json = (route, body, status = 200) =>
+    route.fulfill({ status, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(body) })
+  await context.route('**/data/pokemon-jp-prices.json', (r) => json(r, TCGDEX.jpPrices))
+  await context.route('https://assets.tcgdex.net/**', (r) => r.fulfill({ status: 200, contentType: 'image/png', body: PIXEL }))
+  await context.route('https://api.tcgdex.net/**', (route) => {
+    const url = new URL(route.request().url())
+    const [, , lang, kind, ...rest] = url.pathname.split('/') // /v2/{lang}/{kind}/{id}
+    const id = decodeURIComponent(rest.join('/'))
+    if (kind === 'sets' && !id) {
+      const abbr = url.searchParams.get('abbreviation.official')
+      return json(route, abbr ? TCGDEX.abbr[abbr] ?? [] : TCGDEX.sets[lang] ?? [])
+    }
+    if (kind === 'sets') return TCGDEX.set[`${lang}/${id}`] ? json(route, TCGDEX.set[`${lang}/${id}`]) : json(route, { error: 'nf' }, 404)
+    if (kind === 'cards') return TCGDEX.card[`${lang}/${id}`] ? json(route, TCGDEX.card[`${lang}/${id}`]) : json(route, { error: 'nf' }, 404)
+    if (kind === 'dex-ids') return TCGDEX.dex[id] ? json(route, { name: Number(id), cards: [{ name: TCGDEX.dex[id] }] }) : json(route, { error: 'nf' }, 404)
+    return json(route, { error: 'nf' }, 404)
+  })
+}
+
+export async function openPokemonSearch(page, lang) {
+  await page.goto('./#/collections')
+  await page.goto('./#/search')
+  await page.getByRole('button', { name: /Pokémon/ }).click()
+  await page.getByRole('button', { name: lang, exact: true }).click()
+}
+
 export async function openYugiohSearch(page, lang) {
   await page.goto('./#/collections')
   await page.goto('./#/search')

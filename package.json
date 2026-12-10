@@ -11,7 +11,8 @@
     "screenshots": "npm run build && node scripts/with-preview.mjs node scripts/screenshots.mjs",
     "fetch:cn": "node scripts/fetch-cn-cards.mjs",
     "fetch:ygo": "node scripts/fetch-ygo-cards.mjs",
-    "fetch:data": "npm run fetch:cn && npm run fetch:ygo"
+    "fetch:data": "npm run fetch:cn && npm run fetch:ygo && npm run fetch:pkm",
+    "fetch:pkm": "node scripts/fetch-pokemon-jp-prices.mjs"
   },
   "dependencies": {
     "react": "^19.3.1",

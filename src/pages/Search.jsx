@@ -13,7 +13,7 @@ import { cnDataDate } from '../api/onepiece.js'
 import { SEARCH_APIS } from '../api/games.js'
 import { useStore } from '../store.jsx'
 
-const CONNECTED = { onepiece: true, yugioh: true, lorcana: true }
+const CONNECTED = { onepiece: true, yugioh: true, lorcana: true, pokemon: true }
 
 export default function Search() {
   const [gameId, setGameId] = useState(null)
@@ -58,6 +58,7 @@ export default function Search() {
                 <p className="mt-3 text-xs text-neutral-500">
                   ข้อความบนการ์ดแสดงเป็นภาษาอังกฤษเสมอ ภาษาที่เลือกมีผลกับรูปการ์ดและราคา
                   {gameId === 'yugioh' && ' · รหัสการ์ด Yu-Gi-Oh! ต่างกันในแต่ละภาษา ให้พิมพ์รหัสที่อยู่บนการ์ด (เช่น LOB-EN001, SD5-JP001, SD5-KR001)'}
+                  {gameId === 'pokemon' && ' · พิมพ์ชุด-เลขการ์ด ตามที่พิมพ์มุมล่างการ์ด เช่น EN: SVI-025 · JP/TH: SV8-025 · การ์ด JP/TH ใช้ชื่ออังกฤษจาก Pokédex ส่วนข้อความท่าโจมตียังเป็นภาษาต้นฉบับ'}
                   {gameId === 'lorcana' && ' · พิมพ์ชุด-เลขการ์ด เช่น 1-115 (บนการ์ดพิมพ์ว่า 115/204 · EN · 1) · JP: มีรูปการ์ดญี่ปุ่นเฉพาะชุด 11 ขึ้นไป'}
                 </p>
               )}
@@ -227,7 +228,7 @@ function CardSearch({ gameId, lang, onAdd }) {
                   <p className="font-mono text-xs text-neutral-400">{card.code} · {card.variant}</p>
                   <p className="truncate text-sm font-medium">{displayName(card)}</p>
                   {!card.name && <p className="text-xs text-amber-400/80">Not released in English yet</p>}
-                  {card.noLocalImage && <p className="text-xs text-amber-400/80">ยังไม่มีรูปการ์ด {card.lang} ของชุดนี้</p>}
+                  {card.noLocalImage && <p className="text-xs text-amber-400/80">ยังไม่มีรูปการ์ด {card.lang}</p>}
                   <p className="text-xs text-neutral-500">
                     {card.rarity}{card.category ? ` · ${card.category}` : ''} ·{' '}
                     <span className="text-amber-400" data-testid="price">{priceText(card)}</span>
@@ -250,6 +251,12 @@ function CardSearch({ gameId, lang, onAdd }) {
             {' '}(official site data) · Prices: <a className="underline" href="https://optcgapi.com" target="_blank" rel="noreferrer">optcgapi.com</a>
             {lang === 'CN' && <CnSource />}
             {' '}· © Eiichiro Oda/Shueisha, Toei Animation, Bandai
+          </>
+        ) : gameId === 'pokemon' ? (
+          <>
+            Cards &amp; images: <a className="underline" href="https://tcgdex.dev" target="_blank" rel="noreferrer">TCGdex</a>
+            {' '}· Prices: TCGplayer{lang === 'JP' && <> (Japan, via <a className="underline" href="https://tcgcsv.com" target="_blank" rel="noreferrer">tcgcsv</a>)</>}
+            {' '}· © Pokémon / Nintendo / Creatures / GAME FREAK
           </>
         ) : gameId === 'lorcana' ? (
           <>

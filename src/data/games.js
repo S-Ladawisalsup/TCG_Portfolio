@@ -19,7 +19,7 @@ export const GAMES = [
     art: { src: `${ANILIST}21-wf37VakJmZqs.jpg`, position: '32% center', credit: 'One Piece (TV, 1999) — AniList banner' },
   },
   {
-    id: 'pokemon', name: 'Pokémon', langs: ['EN', 'JP', 'TH', 'KR', 'CN'], hint: 'SV8-001', gradient: 'from-yellow-400 to-amber-600',
+    id: 'pokemon', name: 'Pokémon', langs: ['EN', 'JP', 'TH'], hint: 'SVI-025', gradient: 'from-yellow-400 to-amber-600',
     art: { src: `${ANILIST}527-69bO9vmmewWm.jpg`, position: '50% 40%', credit: 'Pokémon (TV, 1997) — AniList banner' },
   },
   {

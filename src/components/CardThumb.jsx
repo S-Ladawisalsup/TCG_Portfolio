@@ -25,7 +25,8 @@ export default function CardThumb({ card, className = '', size = 'thumb' }) {
   const [failedSrc, setFailedSrc] = useState(null)
   const [loadedSrc, setLoadedSrc] = useState(null)
   const game = gameById[card?.gameId]
-  const src = imageSrc(card?.imageUrl, size === 'large' ? 600 : 200)
+  const raw = size === 'large' && card?.imageUrlLarge ? card.imageUrlLarge : card?.imageUrl
+  const src = imageSrc(raw, size === 'large' ? 600 : 200)
   const showImage = src && failedSrc !== src
   return (
     <div
