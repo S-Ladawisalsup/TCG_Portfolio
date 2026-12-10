@@ -3,6 +3,7 @@ import PageHeader from '../components/PageHeader.jsx'
 import Sheet from '../components/Sheet.jsx'
 import Icon from '../components/Icon.jsx'
 import CardThumb from '../components/CardThumb.jsx'
+import MarketLinks from '../components/MarketLinks.jsx'
 import { money, dayLabel, displayName } from '../components/format.js'
 import { usePrice } from '../components/usePrice.js'
 import { gameById, LANGS } from '../data/games.js'
@@ -108,6 +109,8 @@ export default function CollectionDetail({ id }) {
                 <dt className="text-neutral-500">Added</dt><dd>{dayLabel(selected.addedAt)}</dd>
               </dl>
             </div>
+
+            <MarketLinks card={selectedCard} />
 
             <div className="mt-5 flex items-center justify-between rounded-xl border border-white/10 p-2">
               <span className="pl-2 text-sm text-neutral-400">Quantity</span>

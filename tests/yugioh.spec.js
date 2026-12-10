@@ -108,3 +108,11 @@ test('Yugipedia unreachable: retries once, then explains and offers Try again', 
   await page.getByRole('button', { name: 'Try again' }).click()
   await expect(page.locator('main ul li')).toHaveCount(1)
 })
+
+test('no marketplace links for Yu-Gi-Oh! yet', async ({ page }) => {
+  await openYugiohSearch(page, 'EN')
+  await codeInput(page).fill('LOB-EN001')
+  await page.getByRole('button', { name: /^Details / }).click()
+  await expect(page.getByRole('dialog').getByTestId('effect')).toBeVisible()
+  await expect(page.getByRole('dialog').getByTestId('market-links')).toHaveCount(0)
+})

@@ -4,6 +4,7 @@ import Sheet from '../components/Sheet.jsx'
 import Icon from '../components/Icon.jsx'
 import CardThumb from '../components/CardThumb.jsx'
 import Flag from '../components/Flag.jsx'
+import MarketLinks from '../components/MarketLinks.jsx'
 import NewCollectionForm from '../components/NewCollectionForm.jsx'
 import { money, plural, displayName } from '../components/format.js'
 import { usePrice } from '../components/usePrice.js'
@@ -346,6 +347,8 @@ function CardDetailSheet({ api, card, onClose, onAdd }) {
               This card is not released in English yet, so English text is not available.
             </p>
           )}
+
+          <MarketLinks card={card} />
 
           <button onClick={() => onAdd(card)} className="btn-primary mt-4 h-11 w-full">
             <Icon name="plus" className="size-5" strokeWidth={2} /> Add to collection
