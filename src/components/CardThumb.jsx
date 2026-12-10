@@ -5,7 +5,7 @@ import { gameById } from '../data/games.js'
 // refuse to show their images on other sites. images.weserv.nl (open-source image
 // proxy/cache) fetches them server-side, serves them cross-origin, and resizes them
 // (≈10 KB thumbnails instead of ≈150 KB PNGs). CN images (windoent) are resized the same way.
-const PROXIED_HOSTS = /(^|\.)(onepiece-cardgame\.com|source\.windoent\.com|img\.yugipedia\.com)$/
+const PROXIED_HOSTS = /(^|\.)(onepiece-cardgame\.com|source\.windoent\.com|img\.yugipedia\.com|www\.takaratomy\.co\.jp)$/
 
 export function imageSrc(url, width) {
   if (!url) return null
@@ -40,7 +40,7 @@ export default function CardThumb({ card, className = '', size = 'thumb' }) {
         <>
           <div className="absolute inset-[6%] rounded-[4px] border border-white/30" />
           <span className="absolute bottom-[6%] left-[6%] rounded bg-black/60 px-1 text-[9px] font-bold leading-tight text-white">
-            {card?.rarity ?? '?'}
+            {card?.rarityShort ?? card?.rarity ?? '?'}
           </span>
         </>
       )}

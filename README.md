@@ -63,6 +63,13 @@ If you rename the repo or add a custom domain you own, update `base` in `vite.co
 
 Yu-Gi-Oh! codes differ per language — type the code printed on the card (`LOB-EN001`, `SD5-JP001`, `SD5-KR001`). Locally run `npm run fetch:data` once.
 
+## Card data (Lorcana)
+
+| What | Source | Notes |
+|---|---|---|
+| Card data, English text, EN images, prices | [Lorcast](https://lorcast.com) | Exact `set-number` (e.g. `1-115`, `P1-1`); versions Normal / Foil from which TCGplayer prices exist. Answers cached 12 h |
+| JP images | Takara Tomy card images | URL built from the English data: `{NNN}_DLCS{set}_{Name}_{Version}_JA.png` — verified for sets 11+ (57/58). Sets 1–10 use an unknown naming → "no JP image". JP prices: none |
+
 Search is **exact match** on the card code (`OP01-001`, or one version: `OP01-001_p1`).
 Text is always English; the language choice only changes the image and price.
 

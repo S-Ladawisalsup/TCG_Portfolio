@@ -203,6 +203,47 @@ export async function mockYugioh(context) {
   return calls
 }
 
+// ---------- fake Lorcast ----------
+const lorCard = (set, num, name, version, rarity, prices, extra = {}) => ({
+  id: `crd_${set}_${num}`, name, version, rarity, collector_number: String(num), lang: 'en', prices,
+  set: { code: String(set), name: `Set ${set}` }, type: ['Character'], inks: null, ink: 'Ruby', cost: 8, inkwell: true,
+  strength: 5, willpower: 5, lore: 4, move_cost: null, classifications: ['Dreamborn', 'Hero'],
+  text: 'Evasive (Only characters with Evasive can challenge this character.)', flavor_text: 'When defeat looms…',
+  image_uris: { digital: { normal: `https://cards.lorcast.io/card/digital/normal/${set}-${num}.avif` } }, ...extra,
+})
+export const LORCAST = {
+  sets: [{ code: '1', name: 'The First Chapter' }, { code: 'P1', name: 'Promo Set 1' }, { code: '11', name: 'Winterspell' }, { code: '14', name: 'Hyperia City' }],
+  cards: {
+    '1/115': lorCard(1, 115, 'Mickey Mouse', 'Brave Little Tailor', 'Legendary', { usd: '10.86', usd_foil: '80.86' }),
+    '1/207': lorCard(1, 207, 'Elsa', 'Spirit of Winter', 'Enchanted', { usd_foil: '920.1' }),
+    'P1/1': lorCard('P1', 1, 'Mickey Mouse', 'Brave Little Tailor', 'Promo', { usd: '1192' }),
+    '14/6': lorCard(14, 6, 'Miriam Mendelsohn', 'Front-Row Fan', 'Uncommon', { usd: '0.05', usd_foil: '0.4' }),
+    '11/1': lorCard(11, 1, 'Agustín Madrigal', "Grandma's Helper", 'Common', {}),
+  },
+}
+
+export async function mockLorcana(context) {
+  const calls = { lorcast: 0 }
+  const json = (route, body, status = 200) =>
+    route.fulfill({ status, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(body) })
+  await context.route('https://api.lorcast.com/**', (route) => {
+    calls.lorcast++
+    const path = new URL(route.request().url()).pathname.replace('/v0/', '')
+    if (path === 'sets') return json(route, { results: LORCAST.sets })
+    const card = LORCAST.cards[path.replace('cards/', '')]
+    return card ? json(route, card) : json(route, { error: 'not found' }, 404)
+  })
+  await context.route('https://cards.lorcast.io/**', (route) => route.fulfill({ status: 200, contentType: 'image/png', body: PIXEL }))
+  return calls
+}
+
+export async function openLorcanaSearch(page, lang) {
+  await page.goto('./#/collections')
+  await page.goto('./#/search')
+  await page.getByRole('button', { name: /Lorcana/ }).click()
+  await page.getByRole('button', { name: lang, exact: true }).click()
+}
+
 export async function openYugiohSearch(page, lang) {
   await page.goto('./#/collections')
   await page.goto('./#/search')

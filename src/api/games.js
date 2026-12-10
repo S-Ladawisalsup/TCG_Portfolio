@@ -1,6 +1,7 @@
 // One adapter per connected game; the Search page only talks to these.
 import * as op from './onepiece.js'
 import * as ygo from './yugioh.js'
+import * as lor from './lorcana.js'
 
 const onepiece = {
   prepare: (lang) => Promise.all([op.loadIndex('EN'), lang === 'EN' ? null : op.loadIndex(lang)]),
@@ -47,4 +48,21 @@ const yugioh = {
   loadingSize: (lang) => (lang === 'EN' ? '400 KB' : '190 KB'),
 }
 
-export const SEARCH_APIS = { onepiece, yugioh }
+const lorcana = {
+  prepare: lor.prepare,
+  parse: (q) => lor.parseCode(q).code,
+  isComplete: lor.isComplete,
+  remote: () => true,
+  search: lor.search,
+  prices: () => null,
+  priceFor: (card) => card.price,
+  effect: lor.effect,
+  detailRows: lor.detailRows,
+  placeholder: () => 'Set-number, e.g. 1-115',
+  examples: () => '1-115, 14-6, P1-1',
+  priceSource: (lang) => (lang === 'EN' ? 'ราคา TCGplayer (แปลงเป็นบาท)' : null),
+  priceNote: 'TCGplayer via Lorcast',
+  loadingSize: () => 'ไม่กี่ KB',
+}
+
+export const SEARCH_APIS = { onepiece, yugioh, lorcana }

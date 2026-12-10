@@ -13,7 +13,7 @@ import { cnDataDate } from '../api/onepiece.js'
 import { SEARCH_APIS } from '../api/games.js'
 import { useStore } from '../store.jsx'
 
-const CONNECTED = { onepiece: true, yugioh: true }
+const CONNECTED = { onepiece: true, yugioh: true, lorcana: true }
 
 export default function Search() {
   const [gameId, setGameId] = useState(null)
@@ -58,6 +58,7 @@ export default function Search() {
                 <p className="mt-3 text-xs text-neutral-500">
                   ข้อความบนการ์ดแสดงเป็นภาษาอังกฤษเสมอ ภาษาที่เลือกมีผลกับรูปการ์ดและราคา
                   {gameId === 'yugioh' && ' · รหัสการ์ด Yu-Gi-Oh! ต่างกันในแต่ละภาษา ให้พิมพ์รหัสที่อยู่บนการ์ด (เช่น LOB-EN001, SD5-JP001, SD5-KR001)'}
+                  {gameId === 'lorcana' && ' · พิมพ์ชุด-เลขการ์ด เช่น 1-115 (บนการ์ดพิมพ์ว่า 115/204 · EN · 1) · JP: มีรูปการ์ดญี่ปุ่นเฉพาะชุด 11 ขึ้นไป'}
                 </p>
               )}
             </Step>
@@ -191,7 +192,7 @@ function CardSearch({ gameId, lang, onAdd }) {
         {index.status === 'ready' && (!code || !complete) && `พิมพ์รหัสการ์ดให้ครบ เช่น ${api.examples(lang)}`}
         {index.status === 'ready' && pending && 'กำลังค้นหา…'}
         {index.status === 'ready' && complete && !pending && results.length > 0 &&
-          `${plural(results.length, 'version')} · รูปการ์ด ${lang} · ${priceSource ?? 'ราคา: ยังไม่มีข้อมูล'}`}
+          `${plural(results.length, 'version')} · ${results.every((r) => r.noLocalImage) ? `ยังไม่มีรูปการ์ด ${lang}` : `รูปการ์ด ${lang}`} · ${priceSource ?? 'ราคา: ยังไม่มีข้อมูล'}`}
       </p>
 
       {index.status === 'error' && (
@@ -226,6 +227,7 @@ function CardSearch({ gameId, lang, onAdd }) {
                   <p className="font-mono text-xs text-neutral-400">{card.code} · {card.variant}</p>
                   <p className="truncate text-sm font-medium">{displayName(card)}</p>
                   {!card.name && <p className="text-xs text-amber-400/80">Not released in English yet</p>}
+                  {card.noLocalImage && <p className="text-xs text-amber-400/80">ยังไม่มีรูปการ์ด {card.lang} ของชุดนี้</p>}
                   <p className="text-xs text-neutral-500">
                     {card.rarity}{card.category ? ` · ${card.category}` : ''} ·{' '}
                     <span className="text-amber-400" data-testid="price">{priceText(card)}</span>
@@ -248,6 +250,12 @@ function CardSearch({ gameId, lang, onAdd }) {
             {' '}(official site data) · Prices: <a className="underline" href="https://optcgapi.com" target="_blank" rel="noreferrer">optcgapi.com</a>
             {lang === 'CN' && <CnSource />}
             {' '}· © Eiichiro Oda/Shueisha, Toei Animation, Bandai
+          </>
+        ) : gameId === 'lorcana' ? (
+          <>
+            Card data, EN images &amp; prices: <a className="underline" href="https://lorcast.com" target="_blank" rel="noreferrer">Lorcast</a>
+            {lang === 'JP' && <>{' '}· JP images: <a className="underline" href="https://www.takaratomy.co.jp/products/disneylorcana/cardlist/" target="_blank" rel="noreferrer">Takara Tomy</a> (sets 11+)</>}
+            {' '}· © Disney, Ravensburger
           </>
         ) : (
           <>
@@ -303,7 +311,7 @@ function CardDetailSheet({ api, card, onClose, onAdd }) {
           <CardThumb card={card} className="mx-auto w-48 sm:w-56" size="large" />
           <div className="mt-4 text-center">
             <p className="text-lg font-semibold">{displayName(card)}</p>
-            <p className="font-mono text-xs text-neutral-400">{card.code} · {card.variant} · {card.lang} image</p>
+            <p className="font-mono text-xs text-neutral-400">{card.code} · {card.variant} · {card.noLocalImage ? `no ${card.lang} image` : `${card.lang} image`}</p>
             <p className="mt-1 text-xl font-semibold text-amber-400" data-testid="detail-price">{price(card.price, card.currency)}</p>
             {card.price != null && <p className="text-xs text-neutral-500">{money(card.price, card.currency)} · {api.priceNote}</p>}
           </div>

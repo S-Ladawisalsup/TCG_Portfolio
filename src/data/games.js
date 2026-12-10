@@ -27,7 +27,7 @@ export const GAMES = [
     art: { src: `${ANILIST}481-Myzi3sutiRyp.jpg`, position: '50% center', credit: 'Yu-Gi-Oh! Duel Monsters (TV, 2000) — AniList banner' },
   },
   {
-    id: 'lorcana', name: 'Lorcana', langs: ['EN', 'FR', 'DE', 'JP'], hint: '1-001', gradient: 'from-sky-500 to-indigo-700',
+    id: 'lorcana', name: 'Lorcana', langs: ['EN', 'JP'], hint: '1-115', gradient: 'from-sky-500 to-indigo-700',
     art: { src: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/5/50/Mickey_Mouse_-_Steamboat_Willie_%281928%29.jpg/960px-Mickey_Mouse_-_Steamboat_Willie_%281928%29.jpg', position: '58% 38%', credit: 'Steamboat Willie (1928), public domain — Wikimedia Commons' },
   },
   {
