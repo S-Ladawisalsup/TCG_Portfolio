@@ -48,6 +48,7 @@ If you rename the repo or add a custom domain you own, update `base` in `vite.co
 |---|---|---|
 | Card list + English text | [punk-records](https://github.com/buhbbl/punk-records) (raw.githubusercontent.com) | Daily scrape of the official site. Index cached in IndexedDB for 24 h |
 | Card images (EN / JP) | Official site, via [images.weserv.nl](https://images.weserv.nl) | Official site blocks cross-site images (`CORP: same-site`); weserv proxies + resizes |
+| CN versions + images | [onepiece-cardgame.cn](https://www.onepiece-cardgame.cn/) (Simplified Chinese) | Its API has no CORS, so `npm run fetch:cn` (GitHub Actions: daily + every deploy) writes `public/data/onepiece-cn.json`; reuses the deployed copy if the fetch fails. Locally run `npm run fetch:cn` once |
 | Prices (EN, USD) | [optcgapi.com](https://optcgapi.com) | TCGplayer market price; JP prices not available yet (`-`) |
 | USD → THB | [open.er-api.com](https://open.er-api.com) (fallback [frankfurter.dev](https://frankfurter.dev)) | All prices are **displayed in THB**; stored in their source currency. Rate cached 12 h; falls back to USD if no rate |
 | Game-picker art | [AniList](https://anilist.co) anime banners; Lorcana: *Steamboat Willie* (1928, public domain) via Wikimedia Commons | Artwork © its owners |

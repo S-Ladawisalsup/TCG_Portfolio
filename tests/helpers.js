@@ -117,6 +117,18 @@ export const FIXTURES = {
     'P-038': { ...zoro(`${JP}P-038.png`, 'ジュエリー・ボニー'), card_id: 'P-038', rarity: 'Promo' }, // not in English yet
   },
   enCard: { id: 'OP01-001', effect: '[DON!! x1] [Your Turn] All of your Characters gain +1000 power.', trigger: null },
+  cn: {
+    generatedAt: '2026-12-10T03:30:00.000Z',
+    source: 'onepiece-cardgame.cn',
+    imgBase: 'https://source.windoent.com/OnePiecePc/Picture/',
+    cards: {
+      'OP01-001': [
+        [1572, 'OP01-001', 'OPC-01', '1669722042383OP01-001.png'],
+        [1573, 'OP01-001P', 'OPC-01', '1669722042386OP01-001P.png'],
+        [2181, 'OP01-001', 'Limited', '1683776718015OP01-001SP.png'],
+      ],
+    },
+  },
   prices: [
     { card_image_id: 'OP01-001', market_price: 1.58 },
     { card_image_id: 'OP01-001_p1', market_price: 644.09 },
@@ -133,6 +145,7 @@ export async function mockCardApis(context) {
     if (path.endsWith('/english/cards/569101/OP01-001.json')) return json(route, FIXTURES.enCard)
     return json(route, { message: 'not found' }, 404)
   })
+  await context.route('**/data/onepiece-cn.json', (route) => json(route, FIXTURES.cn))
   await context.route('https://optcgapi.com/**', (route) =>
     route.request().url().includes('/OP01-001/') ? json(route, FIXTURES.prices) : json(route, { error: 'Card not found.' }, 404))
   await context.route('https://images.weserv.nl/**', (route) =>

@@ -4,6 +4,8 @@ on:
   push:
     branches: [master]
   workflow_dispatch:
+  schedule:
+    - cron: '30 3 * * *' # daily 03:30 UTC — refresh the Chinese card list
 
 permissions:
   contents: read
@@ -24,6 +26,8 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: Fetch Chinese (CN) card list
+        run: npm run fetch:cn
       - run: npm run build
       - uses: actions/upload-pages-artifact@v3
         with:

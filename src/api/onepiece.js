@@ -4,6 +4,8 @@
 //             official site, served from raw.githubusercontent.com (CORS-enabled).
 //             Text always comes from the ENGLISH data; the selected language only decides
 //             which card image (and price) is shown.
+//             CN (Simplified Chinese) has its own versions/images: public/data/onepiece-cn.json,
+//             built daily by GitHub Actions from onepiece-cardgame.cn (no CORS there).
 // Prices:     optcgapi.com (TCGplayer market price, USD) — English cards only for now.
 //
 // Card data © Eiichiro Oda/Shueisha, Toei Animation, Bandai Namco Entertainment Inc.
@@ -24,6 +26,7 @@ export const RARITY = {
 const indexPromises = {}
 
 export function loadIndex(lang) {
+  if (lang === 'CN') return loadCnIndex()
   indexPromises[lang] ??= (async () => {
     const key = `op-index:${lang}`
     let cached = null
@@ -46,6 +49,41 @@ export function loadIndex(lang) {
   })()
   indexPromises[lang].catch(() => delete indexPromises[lang])
   return indexPromises[lang]
+}
+
+// ---------- CN index (same-origin JSON built by GitHub Actions) ----------
+let cnPromise = null
+
+function loadCnIndex() {
+  cnPromise ??= fetch(`${import.meta.env.BASE_URL}data/onepiece-cn.json`)
+    .then((r) => {
+      if (!r.ok) throw new Error(`Chinese card list is not available (HTTP ${r.status})`)
+      return r.json()
+    })
+    .then((d) => {
+      const byCode = new Map(Object.entries(d.cards))
+      return { cn: true, byCode, imgBase: d.imgBase, generatedAt: d.generatedAt }
+    })
+    .catch((e) => {
+      cnPromise = null
+      throw e instanceof TypeError ? new Error('Could not download the Chinese card list (offline?)') : e
+    })
+  return cnPromise
+}
+
+// "OPC-05" + "1697799658854OP05-119SP.png" → "OPC-05 · SP"
+function cnVariantLabel(code, set, img) {
+  const file = img.split('/').pop().replace(/\.\w+$/, '').replace(/^\d+/, '')
+  const rest = file.startsWith(code) ? file.slice(code.length).replace(/^[_-]/, '') : ''
+  return rest ? `${set} · ${rest}` : set
+}
+
+export async function cnDataDate() {
+  try {
+    return (await loadCnIndex()).generatedAt
+  } catch {
+    return null
+  }
 }
 
 // Group variant ids under their base code: OP01-001 → [OP01-001, OP01-001_p1, …]
@@ -89,6 +127,7 @@ export async function searchExact(lang, query) {
   const { code, variant } = parseCode(query)
   if (!code) return []
   const [en, local] = await Promise.all([loadIndex('EN'), lang === 'EN' ? null : loadIndex(lang)])
+  if (local?.cn) return searchCn(en, local, code, variant)
   const src = local ?? en
   let ids = src.byCode.get(code) ?? []
   if (variant) ids = ids.filter((id) => id.toLowerCase() === `${code}_${variant}`.toLowerCase())
@@ -119,6 +158,43 @@ export async function searchExact(lang, query) {
       currency: 'USD',
     }
   })
+}
+
+function textFields(en, code) {
+  const text = en.index[code]
+  return {
+    name: text?.name ?? null,
+    rarity: text ? RARITY[text.rarity] ?? text.rarity : null,
+    category: text?.category ?? null,
+    colors: text?.colors ?? [],
+    cost: text?.cost ?? null,
+    power: text?.power ?? null,
+    counter: text?.counter ?? null,
+    attributes: text?.attributes ?? [],
+    types: text?.types ?? [],
+    packId: text?.pack_id ?? null,
+  }
+}
+
+// CN versions come from the CN site's own list; English text from the base code.
+function searchCn(en, cn, code, variant) {
+  const rows = cn.byCode.get(code) ?? []
+  const shared = textFields(en, code)
+  return rows
+    .filter(([, number]) => !variant || number.toLowerCase() === `${code}${variant}`.toLowerCase())
+    .map(([id, number, set, img]) => ({
+      id: `onepiece:CN:${code}:${id}`,
+      gameId: 'onepiece',
+      lang: 'CN',
+      code,
+      variantId: `cn${id}`,
+      variant: cnVariantLabel(code, set, img),
+      ...shared,
+      localName: shared.name ? null : number,
+      imageUrl: /^https?:/.test(img) ? img : cn.imgBase + img,
+      price: null,
+      currency: 'USD',
+    }))
 }
 
 // ---------- English effect text (per-card file, fetched on demand) ----------

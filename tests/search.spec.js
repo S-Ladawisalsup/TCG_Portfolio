@@ -113,3 +113,42 @@ test('shows the exchange rate used', async ({ page }) => {
   await page.getByPlaceholder(/Card code/).fill('OP01-001')
   await expect(page.getByTestId('fx-rate')).toContainText('1 USD = ฿34.00')
 })
+
+test('Chinese (CN): versions + images from the CN list, English text, price "-"', async ({ page }) => {
+  await openOnePieceSearch(page, 'CN')
+  await page.getByPlaceholder(/Card code/).fill('op01-001')
+  await expect(rows(page)).toHaveCount(3)
+  await expect(rows(page).nth(0)).toContainText('OPC-01')
+  await expect(rows(page).nth(1)).toContainText('OPC-01 · P')
+  await expect(rows(page).nth(2)).toContainText('Limited · SP')
+  for (let i = 0; i < 3; i++) {
+    await expect(rows(page).nth(i)).toContainText('Roronoa Zoro')
+    await expect(rows(page).nth(i).getByTestId('price')).toHaveText('-')
+  }
+  await expect(rows(page).nth(1).locator('img')).toHaveAttribute('src', /weserv.*source\.windoent\.com.*OP01-001P\.png/)
+  await expect(page.getByTestId('cn-date')).toContainText('2026-12-10')
+
+  // detail still shows English effect text
+  await page.getByRole('button', { name: 'Details cn1573' }).click()
+  await expect(page.getByRole('dialog').getByTestId('effect')).toContainText('All of your Characters gain +1000 power')
+})
+
+test('CN data missing shows an error', async ({ page, context }) => {
+  await context.route('**/data/onepiece-cn.json', (r) => r.fulfill({ status: 404, body: 'nope' }))
+  await openOnePieceSearch(page, 'CN')
+  await expect(page.getByRole('alert')).toContainText('Chinese card list is not available')
+})
+
+test('adding a CN version keeps it separate from the JP/EN versions', async ({ page }) => {
+  await page.goto('./#/collections')
+  await page.getByRole('button', { name: 'New collection' }).click()
+  await page.getByPlaceholder('Collection name').fill('CN Binder')
+  await page.getByRole('button', { name: 'Create', exact: true }).click()
+  await openOnePieceSearch(page, 'CN')
+  await page.getByPlaceholder(/Card code/).fill('OP01-001')
+  await page.getByRole('button', { name: 'Add cn2181' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: /CN Binder/ }).click()
+  await page.goto('./#/collections')
+  await page.locator('main').getByRole('link', { name: /CN Binder/ }).click()
+  await expect(page.locator('main').getByText('Limited · SP')).toBeVisible()
+})

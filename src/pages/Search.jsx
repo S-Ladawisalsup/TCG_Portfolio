@@ -9,7 +9,7 @@ import { money, plural, displayName } from '../components/format.js'
 import { usePrice } from '../components/usePrice.js'
 import { GAMES, LANGS, gameById } from '../data/games.js'
 import { listCollections, itemsIn, totalQty, findItem } from '../data/schema.js'
-import { loadIndex, searchExact, fetchPrices, priceFor, fetchEffect, parseCode } from '../api/onepiece.js'
+import { loadIndex, searchExact, fetchPrices, priceFor, fetchEffect, parseCode, cnDataDate } from '../api/onepiece.js'
 import { useStore } from '../store.jsx'
 
 const CONNECTED = { onepiece: true }
@@ -167,7 +167,7 @@ function OnePieceSearch({ lang, onAdd }) {
       </label>
 
       <p className="mb-2 mt-4 min-h-4 text-xs text-neutral-500" data-testid="search-status">
-        {index.status === 'loading' && 'กำลังโหลดรายการการ์ด… (ครั้งแรกเท่านั้น ประมาณ 150 KB)'}
+        {index.status === 'loading' && `กำลังโหลดรายการการ์ด… (ครั้งแรกเท่านั้น ประมาณ ${lang === 'CN' ? '220' : '150'} KB)`}
         {index.status === 'ready' && !code && 'พิมพ์รหัสการ์ดให้ครบ เช่น OP01-001, ST01-012, EB01-001, P-001'}
         {index.status === 'ready' && code && results.length > 0 &&
           `${plural(results.length, 'version')} · รูปการ์ด ${lang} · ${lang === 'EN' ? 'ราคา TCGplayer (แปลงเป็นบาท)' : 'ราคา: ยังไม่มีข้อมูล'}`}
@@ -216,6 +216,7 @@ function OnePieceSearch({ lang, onAdd }) {
       <p className="mt-6 text-[11px] leading-relaxed text-neutral-600">
         Card data: <a className="underline" href="https://github.com/buhbbl/punk-records" target="_blank" rel="noreferrer">punk-records</a>
         {' '}(official site data) · Prices: <a className="underline" href="https://optcgapi.com" target="_blank" rel="noreferrer">optcgapi.com</a>
+        {lang === 'CN' && <CnSource />}
         {' '}· © Eiichiro Oda/Shueisha, Toei Animation, Bandai
         {rates?.thbPer?.USD && (
           <span className="block" data-testid="fx-rate">
@@ -227,6 +228,17 @@ function OnePieceSearch({ lang, onAdd }) {
       <CardDetailSheet card={detail} onClose={() => setDetail(null)}
         onAdd={(c) => { setDetail(null); onAdd(c) }} />
     </section>
+  )
+}
+
+function CnSource() {
+  const [date, setDate] = useState(null)
+  useEffect(() => { cnDataDate().then(setDate) }, [])
+  return (
+    <>
+      {' '}· CN images: <a className="underline" href="https://www.onepiece-cardgame.cn/" target="_blank" rel="noreferrer">onepiece-cardgame.cn</a>
+      {date && <span data-testid="cn-date"> (updated {date.slice(0, 10)})</span>}
+    </>
   )
 }
 

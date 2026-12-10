@@ -15,7 +15,7 @@ export const LANGS = {
 const ANILIST = 'https://s4.anilist.co/file/anilistcdn/media/anime/banner/'
 export const GAMES = [
   {
-    id: 'onepiece', name: 'One Piece', langs: ['JP', 'EN'], hint: 'OP01-001', gradient: 'from-red-600 to-orange-400',
+    id: 'onepiece', name: 'One Piece', langs: ['JP', 'EN', 'CN'], hint: 'OP01-001', gradient: 'from-red-600 to-orange-400',
     art: { src: `${ANILIST}21-wf37VakJmZqs.jpg`, position: '32% center', credit: 'One Piece (TV, 1999) — AniList banner' },
   },
   {
