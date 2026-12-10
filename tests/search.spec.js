@@ -152,3 +152,17 @@ test('adding a CN version keeps it separate from the JP/EN versions', async ({ p
   await page.locator('main').getByRole('link', { name: /CN Binder/ }).click()
   await expect(page.locator('main').getByText('Limited · SP')).toBeVisible()
 })
+
+test('duplicate TCGplayer rows for one image id: same price is shown, different prices → "-"', async ({ page, context }) => {
+  await context.route('https://optcgapi.com/**', (route) => route.fulfill({
+    status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' },
+    body: JSON.stringify([
+      { card_image_id: 'OP01-001', market_price: 1.58 }, { card_image_id: 'OP01-001', market_price: 1.58 },
+      { card_image_id: 'OP01-001_p1', market_price: 10 }, { card_image_id: 'OP01-001_p1', market_price: 99 },
+    ]),
+  }))
+  await openOnePieceSearch(page, 'EN')
+  await page.getByPlaceholder(/Card code/).fill('OP01-001')
+  await expect(page.locator('main ul li').nth(0).getByTestId('price')).toHaveText('฿53.72')
+  await expect(page.locator('main ul li').nth(1).getByTestId('price')).toHaveText('-')
+})

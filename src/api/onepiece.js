@@ -233,8 +233,9 @@ export async function fetchPrices(code) {
     for (const row of Array.isArray(rows) ? rows : []) {
       const id = String(row.card_image_id ?? '').toLowerCase()
       if (!id) continue
-      // Same image id listed twice with different cards → we can't tell which is which
-      prices.set(id, prices.has(id) ? null : typeof row.market_price === 'number' ? row.market_price : null)
+      const price = typeof row.market_price === 'number' ? row.market_price : null
+      // Same image id listed twice: fine if the price is the same, otherwise we can't tell which is which
+      prices.set(id, prices.has(id) && prices.get(id) !== price ? null : price)
     }
   } else if (res.status !== 404) {
     throw new Error(`Price lookup failed (HTTP ${res.status})`)
