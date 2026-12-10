@@ -9,7 +9,7 @@ test.beforeEach(async ({ page, context }) => {
 const rows = (page) => page.locator('main ul li')
 
 test('English: exact code → all versions, English text, EN images, USD prices or "-"', async ({ page }) => {
-  await openOnePieceSearch(page, 'English')
+  await openOnePieceSearch(page, 'EN')
   await page.getByPlaceholder(/Card code/).fill('op01-001')
   await expect(rows(page)).toHaveCount(3)
   await expect(page.getByTestId('search-status')).toContainText('3 versions')
@@ -23,7 +23,7 @@ test('English: exact code → all versions, English text, EN images, USD prices 
 })
 
 test('Japanese: same code → JP versions + JP images, but English text and price "-"', async ({ page }) => {
-  await openOnePieceSearch(page, '日本語')
+  await openOnePieceSearch(page, 'JP')
   await page.getByPlaceholder(/Card code/).fill('OP01-001')
   await expect(rows(page)).toHaveCount(4)
   for (let i = 0; i < 4; i++) {
@@ -36,7 +36,7 @@ test('Japanese: same code → JP versions + JP images, but English text and pric
 })
 
 test('exact match only: partial code finds nothing', async ({ page }) => {
-  await openOnePieceSearch(page, 'English')
+  await openOnePieceSearch(page, 'EN')
   for (const q of ['OP01', 'OP01-00', 'Zoro']) {
     await page.getByPlaceholder(/Card code/).fill(q)
     await expect(page.locator('main').getByText(/ไม่พบการ์ดรหัส/)).toBeVisible()
@@ -47,7 +47,7 @@ test('exact match only: partial code finds nothing', async ({ page }) => {
 })
 
 test('detail sheet shows English effect text and price', async ({ page }) => {
-  await openOnePieceSearch(page, 'English')
+  await openOnePieceSearch(page, 'EN')
   await page.getByPlaceholder(/Card code/).fill('OP01-001')
   await expect(rows(page).nth(1).getByTestId('price')).toHaveText('$644.09')
   await page.getByRole('button', { name: 'Details OP01-001_p1' }).click()
@@ -60,7 +60,7 @@ test('detail sheet shows English effect text and price', async ({ page }) => {
 })
 
 test('JP-only card (not released in English) shows its Japanese name with a note', async ({ page }) => {
-  await openOnePieceSearch(page, '日本語')
+  await openOnePieceSearch(page, 'JP')
   await page.getByPlaceholder(/Card code/).fill('P-038')
   await expect(rows(page)).toHaveCount(1)
   await expect(rows(page).first()).toContainText('ジュエリー・ボニー')
@@ -70,7 +70,7 @@ test('JP-only card (not released in English) shows its Japanese name with a note
 test('card list download failure shows an error with retry', async ({ page, context }) => {
   await context.unroute('https://raw.githubusercontent.com/buhbbl/punk-records/**')
   await context.route('https://raw.githubusercontent.com/buhbbl/punk-records/**', (r) => r.fulfill({ status: 503, body: 'down' }))
-  await openOnePieceSearch(page, 'English')
+  await openOnePieceSearch(page, 'EN')
   await expect(page.getByRole('alert')).toContainText('Could not download the card list')
   await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible()
 })
@@ -78,6 +78,26 @@ test('card list download failure shows an error with retry', async ({ page, cont
 test('other games are marked as coming soon', async ({ page }) => {
   await page.goto('./#/search')
   await page.getByRole('button', { name: /Pokémon/ }).click()
-  await page.getByRole('button', { name: /English/ }).click()
+  await page.getByRole('button', { name: 'EN', exact: true }).click()
   await expect(page.getByText('Pokémon — coming soon')).toBeVisible()
+})
+
+test('game tiles have artwork backgrounds', async ({ page }) => {
+  await page.goto('./#/search')
+  const tiles = page.locator('main button:has(img)')
+  await expect(tiles).toHaveCount(5)
+  await expect(page.getByRole('button', { name: /One Piece/ }).locator('img')).toHaveAttribute('src', /tcgplayer-cdn/)
+  await expect(page.getByRole('button', { name: /Pokémon/ }).locator('img')).toHaveAttribute('src', /pokemontcg/)
+})
+
+test('language buttons show code + flag, full name on hover', async ({ page }) => {
+  await page.goto('./#/search')
+  await page.getByRole('button', { name: /Pokémon/ }).click()
+  for (const [code, name] of [['EN', 'English'], ['JP', '日本語'], ['TH', 'ไทย'], ['KR', '한국어'], ['CN', '中文']]) {
+    const btn = page.getByRole('button', { name: code, exact: true })
+    await expect(btn).toHaveAttribute('title', name)
+    await expect(btn.locator('svg')).toHaveCount(1)
+  }
+  await page.getByRole('button', { name: 'JP', exact: true }).click()
+  await expect(page.getByText('Language').locator('..')).toContainText('JP')
 })

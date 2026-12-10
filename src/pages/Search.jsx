@@ -3,6 +3,7 @@ import PageHeader from '../components/PageHeader.jsx'
 import Sheet from '../components/Sheet.jsx'
 import Icon from '../components/Icon.jsx'
 import CardThumb from '../components/CardThumb.jsx'
+import Flag from '../components/Flag.jsx'
 import NewCollectionForm from '../components/NewCollectionForm.jsx'
 import { money, plural, displayName } from '../components/format.js'
 import { GAMES, LANGS, gameById } from '../data/games.js'
@@ -34,25 +35,20 @@ export default function Search() {
             onEdit={() => { setGameId(null); setLang(null) }}>
             <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-2">
               {GAMES.map((g) => (
-                <button key={g.id} onClick={() => pickGame(g.id)}
-                  className={`relative flex h-20 items-end overflow-hidden rounded-xl bg-gradient-to-br p-3 text-left text-sm font-bold text-white shadow-lg shadow-black/30 transition-transform active:scale-95 ${g.gradient}`}>
-                  <span className="absolute -right-3 -top-3 h-16 w-12 rotate-12 rounded-md border border-white/30 bg-white/10" />
-                  <span className="relative drop-shadow">{g.name}</span>
-                  {!CONNECTED[g.id] && (
-                    <span className="absolute right-2 top-2 rounded-full bg-black/40 px-1.5 py-0.5 text-[10px] font-medium">Soon</span>
-                  )}
-                </button>
+                <GameTile key={g.id} game={g} onClick={() => pickGame(g.id)} />
               ))}
             </div>
           </Step>
 
           {game && (
-            <Step n={2} title="Language" done={!!lang} summary={lang && LANGS[lang]} onEdit={() => setLang(null)}>
+            <Step n={2} title="Language" done={!!lang} onEdit={() => setLang(null)}
+              summary={lang && <span className="inline-flex items-center gap-1.5 align-middle"><Flag code={lang} className="h-3.5 w-5" />{lang}</span>}>
               <div className="flex flex-wrap gap-2">
                 {game.langs.map((l) => (
-                  <button key={l} onClick={() => setLang(l)}
-                    className="flex items-center gap-2 rounded-full border border-white/15 px-4 py-2 text-sm transition-colors hover:border-amber-400/60 hover:bg-amber-400/5 active:scale-95">
-                    <span className="font-mono text-xs text-neutral-500">{l}</span>{LANGS[l]}
+                  <button key={l} onClick={() => setLang(l)} title={LANGS[l]}
+                    className="flex h-11 items-center gap-2.5 rounded-xl border border-white/15 bg-white/[0.03] px-4 text-sm font-semibold tracking-wide transition-colors hover:border-amber-400/60 hover:bg-amber-400/5 active:scale-95">
+                    <Flag code={l} className="h-4 w-6" />
+                    {l}
                   </button>
                 ))}
               </div>
@@ -76,6 +72,27 @@ export default function Search() {
 
       <AddToCollectionSheet card={adding} onClose={() => setAdding(null)} />
     </>
+  )
+}
+
+function GameTile({ game, onClick }) {
+  const [artFailed, setArtFailed] = useState(false)
+  return (
+    <button onClick={onClick}
+      className={`group relative flex h-24 items-end overflow-hidden rounded-xl bg-gradient-to-br p-3 text-left text-white shadow-lg shadow-black/30 ring-1 ring-white/10 transition-transform active:scale-95 ${game.gradient}`}>
+      {game.art && !artFailed && (
+        <img src={game.art.src} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer"
+          onError={() => setArtFailed(true)} style={{ objectPosition: game.art.position }}
+          className="absolute inset-0 size-full object-cover transition-transform duration-500 group-hover:scale-110" />
+      )}
+      {/* readability: darken the bottom, keep a strip of the game's colour */}
+      <span className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/35 to-black/0" />
+      <span className={`absolute inset-x-0 bottom-0 h-1 bg-gradient-to-r ${game.gradient}`} />
+      <span className="relative text-sm font-bold drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]">{game.name}</span>
+      {!CONNECTED[game.id] && (
+        <span className="absolute right-2 top-2 rounded-full bg-black/60 px-1.5 py-0.5 text-[10px] font-medium backdrop-blur-sm">Soon</span>
+      )}
+    </button>
   )
 }
 
@@ -151,7 +168,7 @@ function OnePieceSearch({ lang, onAdd }) {
         {index.status === 'loading' && 'กำลังโหลดรายการการ์ด… (ครั้งแรกเท่านั้น ประมาณ 150 KB)'}
         {index.status === 'ready' && !code && 'พิมพ์รหัสการ์ดให้ครบ เช่น OP01-001, ST01-012, EB01-001, P-001'}
         {index.status === 'ready' && code && results.length > 0 &&
-          `${plural(results.length, 'version')} · รูป${lang === 'EN' ? 'ภาษาอังกฤษ · ราคา TCGplayer (USD)' : `${LANGS[lang]} · ราคา: ยังไม่มีข้อมูล`}`}
+          `${plural(results.length, 'version')} · รูปการ์ด ${lang} · ${lang === 'EN' ? 'ราคา TCGplayer (USD)' : 'ราคา: ยังไม่มีข้อมูล'}`}
       </p>
 
       {index.status === 'error' && (

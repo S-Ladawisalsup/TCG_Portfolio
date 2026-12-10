@@ -24,7 +24,7 @@ const PAGES = {
     await page.goto(`${BASE}#/collections`) // leave and re-enter to reset the search steps
     await page.goto(`${BASE}#/search`)
     await page.getByRole('button', { name: 'One Piece' }).click()
-    await page.getByRole('button', { name: /English/ }).click()
+    await page.getByRole('button', { name: 'EN', exact: true }).click()
     await page.getByPlaceholder(/Card code/).fill('OP01-001')
     await page.getByRole('button', { name: 'Add OP01-001', exact: true }).waitFor()
     await page.waitForFunction(() => [...document.querySelectorAll('main img')].every((i) => i.complete), null, { timeout: 60_000 })

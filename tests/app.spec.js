@@ -47,7 +47,7 @@ test('create collection → search → add twice → qty 2 in collection and his
   await page.getByRole('button', { name: 'Create', exact: true }).click()
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Test Binder')
 
-  await openOnePieceSearch(page, 'English')
+  await openOnePieceSearch(page, 'EN')
   await page.getByPlaceholder(/Card code/).fill('op01-001')
   for (let i = 0; i < 2; i++) {
     await page.getByRole('button', { name: 'Add OP01-001_p1' }).click()

@@ -116,13 +116,17 @@ export async function mockCardApis(context) {
   })
   await context.route('https://optcgapi.com/**', (route) =>
     route.request().url().includes('/OP01-001/') ? json(route, FIXTURES.prices) : json(route, { error: 'Card not found.' }, 404))
+  // game-picker artwork
+  for (const host of ['https://tcgplayer-cdn.tcgplayer.com/**', 'https://images.pokemontcg.io/**', 'https://images.ygoprodeck.com/**', 'https://cards.lorcast.io/**']) {
+    await context.route(host, (route) => route.fulfill({ status: 200, contentType: 'image/png', body: PIXEL }))
+  }
   await context.route('https://images.weserv.nl/**', (route) =>
     route.fulfill({ status: 200, contentType: 'image/png', headers: { 'access-control-allow-origin': '*' }, body: PIXEL }))
 }
 
-export async function openOnePieceSearch(page, langLabel) {
+export async function openOnePieceSearch(page, langLabel /* 'EN' | 'JP' */) {
   await page.goto('./#/collections')
   await page.goto('./#/search')
   await page.getByRole('button', { name: 'One Piece' }).click()
-  await page.getByRole('button', { name: new RegExp(langLabel) }).click()
+  await page.getByRole('button', { name: langLabel, exact: true }).click()
 }
