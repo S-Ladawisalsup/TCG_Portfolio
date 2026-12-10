@@ -120,6 +120,7 @@ function CardSearch({ gameId, lang, onAdd }) {
   const [searching, setSearching] = useState(false)
   const [searchedCode, setSearchedCode] = useState(null) // last code whose lookup finished
   const [searchError, setSearchError] = useState(null)
+  const [searchRetry, setSearchRetry] = useState(0)
   const [prices, setPrices] = useState({ status: 'idle', map: null })
   const [detail, setDetail] = useState(null)
   const { price, rates } = usePrice()
@@ -153,7 +154,7 @@ function CardSearch({ gameId, lang, onAdd }) {
       .finally(() => { if (alive) { setSearching(false); setSearchedCode(code) } })
     const t = setTimeout(run, api.remote(lang) ? 350 : 0)
     return () => { alive = false; clearTimeout(t) }
-  }, [api, index.status, lang, code, complete])
+  }, [api, index.status, lang, code, complete, searchRetry])
 
   // Prices fetched separately (One Piece EN)
   useEffect(() => {
@@ -203,6 +204,7 @@ function CardSearch({ gameId, lang, onAdd }) {
       {index.status === 'ready' && searchError && (
         <div className="rounded-2xl border border-rose-500/30 bg-rose-500/5 px-4 py-6 text-center text-sm" role="alert">
           <p className="text-rose-300">{searchError}</p>
+          <button onClick={() => setSearchRetry((n) => n + 1)} className="btn-secondary mt-3 h-10">Try again</button>
         </div>
       )}
 

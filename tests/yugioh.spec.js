@@ -91,3 +91,20 @@ test('Yugipedia answers are cached: same search twice → no new requests', asyn
   await expect(rows(page)).toHaveCount(1)
   expect(calls.yugipedia).toBe(after)
 })
+
+test('Yugipedia unreachable: retries once, then explains and offers Try again', async ({ page, context }) => {
+  let n = 0
+  await context.unroute('https://yugipedia.com/api.php**')
+  await context.route('https://yugipedia.com/api.php**', (route) => { n++; return route.abort('failed') })
+  await openYugiohSearch(page, 'JP')
+  await codeInput(page).fill('SD5-JP001')
+  await expect(page.getByRole('alert')).toContainText('ติดต่อ Yugipedia ไม่ได้')
+  expect(n).toBe(2) // first try + one retry
+  await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible()
+
+  // network comes back → Try again works
+  await context.unroute('https://yugipedia.com/api.php**')
+  await mockYugioh(context)
+  await page.getByRole('button', { name: 'Try again' }).click()
+  await expect(page.locator('main ul li')).toHaveCount(1)
+})

@@ -76,9 +76,32 @@ export function prepare(lang) {
 }
 
 // ---------- Yugipedia ----------
-async function yp(params) {
+export class YugipediaUnreachable extends Error {
+  constructor() {
+    super('ติดต่อ Yugipedia ไม่ได้ (ใช้ค้นรหัส JP/KR และรูปการ์ด) — อาจถูกบล็อกโดย extension บล็อกโฆษณา, เครือข่าย หรือ Yugipedia ขอยืนยันตัวตน ลองเปิด yugipedia.com ใน browser นี้ดูครับ')
+  }
+}
+
+async function yp(params, attempt = 0) {
   const qs = new URLSearchParams({ ...params, format: 'json', formatversion: '2', origin: '*' })
-  const res = await fetch(`${YUGIPEDIA}?${qs}`)
+  let res
+  try {
+    res = await fetch(`${YUGIPEDIA}?${qs}`)
+  } catch {
+    // network/CORS failure ("Failed to fetch") — e.g. a Cloudflare challenge page has no CORS headers
+    if (attempt === 0) {
+      await new Promise((r) => setTimeout(r, 800))
+      return yp(params, 1)
+    }
+    throw new YugipediaUnreachable()
+  }
+  if (res.status === 429 || res.status === 503) {
+    if (attempt === 0) {
+      await new Promise((r) => setTimeout(r, 1500))
+      return yp(params, 1)
+    }
+    throw new Error(`Yugipedia is busy (HTTP ${res.status}) — please try again in a moment`)
+  }
   if (!res.ok) throw new Error(`Yugipedia error (HTTP ${res.status})`)
   return res.json()
 }
