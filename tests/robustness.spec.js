@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { openApp } from './helpers.js'
+import { openApp, mockCardApis, openOnePieceSearch } from './helpers.js'
 
 // Write raw data straight into IndexedDB, then reload the app
 async function seedRaw(page, data) {
@@ -77,4 +77,12 @@ test('navigation works when scrollTo returns a Promise (Chrome 15x behaviour)', 
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(label)
   }
   await expect(page.getByText('Something went wrong')).toHaveCount(0)
+})
+
+test('without an exchange rate, prices fall back to USD instead of disappearing', async ({ page, context }) => {
+  await mockCardApis(context)
+  await openApp(page, '', { fx: false })
+  await openOnePieceSearch(page, 'EN')
+  await page.getByPlaceholder(/Card code/).fill('OP01-001')
+  await expect(page.locator('main ul li').first().getByTestId('price')).toHaveText('$1.58')
 })

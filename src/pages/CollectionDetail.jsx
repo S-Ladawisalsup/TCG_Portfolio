@@ -4,6 +4,7 @@ import Sheet from '../components/Sheet.jsx'
 import Icon from '../components/Icon.jsx'
 import CardThumb from '../components/CardThumb.jsx'
 import { money, dayLabel, displayName } from '../components/format.js'
+import { usePrice } from '../components/usePrice.js'
 import { gameById, LANGS } from '../data/games.js'
 import { itemsIn, totalQty, totalValue, cardOf } from '../data/schema.js'
 import { useStore } from '../store.jsx'
@@ -12,6 +13,7 @@ import { navigate } from '../router.js'
 export default function CollectionDetail({ id }) {
   const { data, changeQty, deleteCollection, notify } = useStore()
   const [selectedId, setSelectedId] = useState(null)
+  const { price, total } = usePrice()
   const [confirmDelete, setConfirmDelete] = useState(false)
   const col = data.collections[id]
 
@@ -44,7 +46,7 @@ export default function CollectionDetail({ id }) {
       <section className="mb-6 grid grid-cols-3 gap-2 sm:gap-3">
         <Stat label="Cards" value={totalQty(items)} />
         <Stat label="Games" value={games} />
-        <Stat label="Est. value" value={money(totalValue(data, items))} accent />
+        <Stat label="Est. value" value={total(totalValue(data, items))} accent />
         <p className="col-span-3 rounded-xl border border-dashed border-white/10 px-3 py-2 text-center text-xs text-neutral-500">
           Detailed stats (by game, rarity, price trend) — coming soon
         </p>
@@ -101,7 +103,8 @@ export default function CollectionDetail({ id }) {
                 <dt className="text-neutral-500">Game</dt><dd>{gameById[selectedCard.gameId]?.name ?? '—'}</dd>
                 <dt className="text-neutral-500">Lang</dt><dd>{LANGS[selectedCard.lang] ?? selectedCard.lang}</dd>
                 <dt className="text-neutral-500">Rarity</dt><dd>{selectedCard.rarity}</dd>
-                <dt className="text-neutral-500">Price</dt><dd className="text-amber-400">{money(selectedCard.price, selectedCard.currency)}</dd>
+                <dt className="text-neutral-500">Price</dt><dd className="text-amber-400">{price(selectedCard.price, selectedCard.currency)}
+                  {selectedCard.price != null && <span className="ml-1.5 text-xs text-neutral-500">({money(selectedCard.price, selectedCard.currency)})</span>}</dd>
                 <dt className="text-neutral-500">Added</dt><dd>{dayLabel(selected.addedAt)}</dd>
               </dl>
             </div>

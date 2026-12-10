@@ -5,7 +5,8 @@ import Icon from '../components/Icon.jsx'
 import CardThumb from '../components/CardThumb.jsx'
 import NewCollectionForm from '../components/NewCollectionForm.jsx'
 import { SyncDot } from '../components/SyncStatus.jsx'
-import { money, plural } from '../components/format.js'
+import { plural } from '../components/format.js'
+import { usePrice } from '../components/usePrice.js'
 import { listCollections, itemsIn, totalQty, totalValue, cardOf } from '../data/schema.js'
 import { useStore } from '../store.jsx'
 import { navigate } from '../router.js'
@@ -57,6 +58,7 @@ export default function Collections() {
 }
 
 function CollectionTile({ data, collection: c }) {
+  const { total } = usePrice()
   const items = itemsIn(data, c.id)
   const preview = items.slice(0, 3)
   return (
@@ -79,7 +81,7 @@ function CollectionTile({ data, collection: c }) {
       <div className="min-w-0 flex-1">
         <h2 className="truncate font-semibold">{c.name}</h2>
         <p className="mt-0.5 text-sm text-neutral-400">{plural(totalQty(items), 'card')}</p>
-        <p className="mt-1 text-sm font-medium tabular-nums text-amber-400">{money(totalValue(data, items))}</p>
+        <p className="mt-1 text-sm font-medium tabular-nums text-amber-400">{total(totalValue(data, items))}</p>
       </div>
       <Icon name="chevronRight" className="size-5 text-neutral-600 transition-transform group-hover:translate-x-0.5" />
     </a>

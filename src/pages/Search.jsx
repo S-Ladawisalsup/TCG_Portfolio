@@ -6,6 +6,7 @@ import CardThumb from '../components/CardThumb.jsx'
 import Flag from '../components/Flag.jsx'
 import NewCollectionForm from '../components/NewCollectionForm.jsx'
 import { money, plural, displayName } from '../components/format.js'
+import { usePrice } from '../components/usePrice.js'
 import { GAMES, LANGS, gameById } from '../data/games.js'
 import { listCollections, itemsIn, totalQty, findItem } from '../data/schema.js'
 import { loadIndex, searchExact, fetchPrices, priceFor, fetchEffect, parseCode } from '../api/onepiece.js'
@@ -113,6 +114,7 @@ function OnePieceSearch({ lang, onAdd }) {
   const [results, setResults] = useState([])
   const [prices, setPrices] = useState({ status: 'idle', map: null })
   const [detail, setDetail] = useState(null)
+  const { price, rates } = usePrice()
   const { code } = parseCode(query)
 
   // Download (or read cached) card lists: English for text, plus the selected language for images
@@ -151,7 +153,7 @@ function OnePieceSearch({ lang, onAdd }) {
   }, [lang, results])
 
   const withPrice = (card) => ({ ...card, price: priceFor(card, prices.map) })
-  const priceText = (card) => (prices.status === 'loading' ? '…' : money(priceFor(card, prices.map), 'USD'))
+  const priceText = (card) => (prices.status === 'loading' ? '…' : price(priceFor(card, prices.map), 'USD'))
 
   return (
     <section>
@@ -168,7 +170,7 @@ function OnePieceSearch({ lang, onAdd }) {
         {index.status === 'loading' && 'กำลังโหลดรายการการ์ด… (ครั้งแรกเท่านั้น ประมาณ 150 KB)'}
         {index.status === 'ready' && !code && 'พิมพ์รหัสการ์ดให้ครบ เช่น OP01-001, ST01-012, EB01-001, P-001'}
         {index.status === 'ready' && code && results.length > 0 &&
-          `${plural(results.length, 'version')} · รูปการ์ด ${lang} · ${lang === 'EN' ? 'ราคา TCGplayer (USD)' : 'ราคา: ยังไม่มีข้อมูล'}`}
+          `${plural(results.length, 'version')} · รูปการ์ด ${lang} · ${lang === 'EN' ? 'ราคา TCGplayer (แปลงเป็นบาท)' : 'ราคา: ยังไม่มีข้อมูล'}`}
       </p>
 
       {index.status === 'error' && (
@@ -215,6 +217,11 @@ function OnePieceSearch({ lang, onAdd }) {
         Card data: <a className="underline" href="https://github.com/buhbbl/punk-records" target="_blank" rel="noreferrer">punk-records</a>
         {' '}(official site data) · Prices: <a className="underline" href="https://optcgapi.com" target="_blank" rel="noreferrer">optcgapi.com</a>
         {' '}· © Eiichiro Oda/Shueisha, Toei Animation, Bandai
+        {rates?.thbPer?.USD && (
+          <span className="block" data-testid="fx-rate">
+            1 USD = ฿{rates.thbPer.USD.toFixed(2)} · {rates.source}{rates.date ? ` · ${rates.date}` : ''}
+          </span>
+        )}
       </p>
 
       <CardDetailSheet card={detail} onClose={() => setDetail(null)}
@@ -225,6 +232,7 @@ function OnePieceSearch({ lang, onAdd }) {
 
 function CardDetailSheet({ card, onClose, onAdd }) {
   const [effect, setEffect] = useState({ status: 'idle', data: null })
+  const { price } = usePrice()
 
   useEffect(() => {
     if (!card) return
@@ -255,7 +263,8 @@ function CardDetailSheet({ card, onClose, onAdd }) {
           <div className="mt-4 text-center">
             <p className="text-lg font-semibold">{displayName(card)}</p>
             <p className="font-mono text-xs text-neutral-400">{card.code} · {card.variant} · {card.lang} image</p>
-            <p className="mt-1 text-xl font-semibold text-amber-400" data-testid="detail-price">{money(card.price, card.currency)}</p>
+            <p className="mt-1 text-xl font-semibold text-amber-400" data-testid="detail-price">{price(card.price, card.currency)}</p>
+            {card.price != null && <p className="text-xs text-neutral-500">{money(card.price, card.currency)} · TCGplayer market</p>}
           </div>
 
           {card.name ? (

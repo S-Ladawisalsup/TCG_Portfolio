@@ -7,6 +7,13 @@ export function money(n, currency = 'USD') {
   return `${SYMBOL[currency] ?? ''}${n.toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits })}`
 }
 
+// THB with 2 decimals below ฿1,000 and whole baht above
+export function thb(n) {
+  if (n == null || Number.isNaN(n)) return '-'
+  const digits = Math.abs(n) >= 1000 ? 0 : 2
+  return `฿${n.toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits })}`
+}
+
 // English name, else the local name (card not released in English yet), else the code
 export const displayName = (card) => card?.name ?? card?.localName ?? card?.code ?? 'Unknown card'
 

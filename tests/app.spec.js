@@ -58,7 +58,7 @@ test('create collection → search → add twice → qty 2 in collection and his
   await page.goto('./#/collections')
   const tile = page.locator('main').getByRole('link', { name: /Test Binder/ })
   await expect(tile).toContainText('2 cards')
-  await expect(tile).toContainText('$1,288.18') // 2 × $644.09
+  await expect(tile).toContainText('฿43,798') // 2 × $644.09 × 34
   await tile.click()
   await expect(page.getByRole('button', { name: 'OP01-001 ×2' })).toBeVisible()
   await expect(page.locator('main').getByText('Parallel 1')).toBeVisible()

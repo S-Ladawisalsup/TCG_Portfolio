@@ -8,7 +8,7 @@ test.beforeEach(async ({ page, context }) => {
 
 const rows = (page) => page.locator('main ul li')
 
-test('English: exact code → all versions, English text, EN images, USD prices or "-"', async ({ page }) => {
+test('English: exact code → all versions, English text, EN images, THB prices or "-"', async ({ page }) => {
   await openOnePieceSearch(page, 'EN')
   await page.getByPlaceholder(/Card code/).fill('op01-001')
   await expect(rows(page)).toHaveCount(3)
@@ -16,8 +16,8 @@ test('English: exact code → all versions, English text, EN images, USD prices 
 
   await expect(rows(page).nth(0)).toContainText('Normal')
   await expect(rows(page).nth(0)).toContainText('Roronoa Zoro')
-  await expect(rows(page).nth(0).getByTestId('price')).toHaveText('$1.58')
-  await expect(rows(page).nth(1).getByTestId('price')).toHaveText('$644.09')
+  await expect(rows(page).nth(0).getByTestId('price')).toHaveText('฿53.72')
+  await expect(rows(page).nth(1).getByTestId('price')).toHaveText('฿21,899')
   await expect(rows(page).nth(2).getByTestId('price')).toHaveText('-') // no price for _p2
   await expect(rows(page).nth(0).locator('img')).toHaveAttribute('src', /weserv.*en\.onepiece-cardgame\.com.*OP01-001\.png/)
 })
@@ -49,11 +49,11 @@ test('exact match only: partial code finds nothing', async ({ page }) => {
 test('detail sheet shows English effect text and price', async ({ page }) => {
   await openOnePieceSearch(page, 'EN')
   await page.getByPlaceholder(/Card code/).fill('OP01-001')
-  await expect(rows(page).nth(1).getByTestId('price')).toHaveText('$644.09')
+  await expect(rows(page).nth(1).getByTestId('price')).toHaveText('฿21,899')
   await page.getByRole('button', { name: 'Details OP01-001_p1' }).click()
   const dialog = page.getByRole('dialog')
   await expect(dialog.getByTestId('effect')).toContainText('All of your Characters gain +1000 power')
-  await expect(dialog.getByTestId('detail-price')).toHaveText('$644.09')
+  await expect(dialog.getByTestId('detail-price')).toHaveText('฿21,899')
   await expect(dialog).toContainText('Supernovas / Straw Hat Crew')
   await dialog.getByRole('button', { name: 'Add to collection' }).click()
   await expect(page.getByRole('dialog', { name: 'Add to collection' })).toBeVisible()
@@ -86,8 +86,8 @@ test('game tiles have artwork backgrounds', async ({ page }) => {
   await page.goto('./#/search')
   const tiles = page.locator('main button:has(img)')
   await expect(tiles).toHaveCount(5)
-  await expect(page.getByRole('button', { name: /One Piece/ }).locator('img')).toHaveAttribute('src', /tcgplayer-cdn/)
-  await expect(page.getByRole('button', { name: /Pokémon/ }).locator('img')).toHaveAttribute('src', /pokemontcg/)
+  await expect(page.getByRole('button', { name: /One Piece/ }).locator('img')).toHaveAttribute('src', /anilist.*\/21-/)
+  await expect(page.getByRole('button', { name: /Lorcana/ }).locator('img')).toHaveAttribute('src', /Steamboat_Willie/)
 })
 
 test('language buttons show code + flag, full name on hover', async ({ page }) => {
@@ -100,4 +100,16 @@ test('language buttons show code + flag, full name on hover', async ({ page }) =
   }
   await page.getByRole('button', { name: 'JP', exact: true }).click()
   await expect(page.getByText('Language').locator('..')).toContainText('JP')
+})
+
+test('EN uses the US flag', async ({ page }) => {
+  await page.goto('./#/search')
+  await page.getByRole('button', { name: /One Piece/ }).click()
+  await expect(page.getByRole('button', { name: 'EN', exact: true }).locator('svg rect[fill="#B22234"]').first()).toBeAttached()
+})
+
+test('shows the exchange rate used', async ({ page }) => {
+  await openOnePieceSearch(page, 'EN')
+  await page.getByPlaceholder(/Card code/).fill('OP01-001')
+  await expect(page.getByTestId('fx-rate')).toContainText('1 USD = ฿34.00')
 })

@@ -1,7 +1,28 @@
 import { expect } from '@playwright/test'
 
+// 1×1 transparent PNG
+const PIXEL = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=', 'base64')
+
+// Fixed exchange rate for tests: 1 USD = ฿34
+export const FX = { result: 'success', time_last_update_utc: 'Thu, 10 Dec 2026 00:00:00 +0000', rates: { USD: 1, THB: 34, JPY: 160 } }
+
+// Offline-friendly defaults for every test: fixed FX rate, blank game-picker artwork
+export async function stubExternals(context, { fx = true } = {}) {
+  await context.route('https://open.er-api.com/**', (route) =>
+    fx ? route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(FX) })
+       : route.abort())
+  await context.route('https://api.frankfurter.dev/**', (route) => route.abort())
+  for (const host of ['https://s4.anilist.co/**', 'https://thumb.wikimedia.org/**']) {
+    await context.route(host, (route) => route.fulfill({ status: 200, contentType: 'image/png', body: PIXEL }))
+  }
+}
+
 // Each Playwright test gets a fresh browser context → empty IndexedDB/localStorage.
-export async function openApp(page, hash = '') {
+export async function openApp(page, hash = '', opts) {
+  if (!page.__stubbed) {
+    await stubExternals(page.context(), opts)
+    page.__stubbed = true
+  }
   page.on('pageerror', (err) => { throw err })
   await page.goto(`./${hash}`)
   await expect(page.locator('[aria-busy="true"]')).toHaveCount(0)
@@ -101,8 +122,6 @@ export const FIXTURES = {
     { card_image_id: 'OP01-001_p1', market_price: 644.09 },
   ],
 }
-// 1×1 transparent PNG
-const PIXEL = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=', 'base64')
 
 export async function mockCardApis(context) {
   const json = (route, body, status = 200) =>
@@ -116,10 +135,6 @@ export async function mockCardApis(context) {
   })
   await context.route('https://optcgapi.com/**', (route) =>
     route.request().url().includes('/OP01-001/') ? json(route, FIXTURES.prices) : json(route, { error: 'Card not found.' }, 404))
-  // game-picker artwork
-  for (const host of ['https://tcgplayer-cdn.tcgplayer.com/**', 'https://images.pokemontcg.io/**', 'https://images.ygoprodeck.com/**', 'https://cards.lorcast.io/**']) {
-    await context.route(host, (route) => route.fulfill({ status: 200, contentType: 'image/png', body: PIXEL }))
-  }
   await context.route('https://images.weserv.nl/**', (route) =>
     route.fulfill({ status: 200, contentType: 'image/png', headers: { 'access-control-allow-origin': '*' }, body: PIXEL }))
 }

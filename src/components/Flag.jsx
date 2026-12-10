@@ -1,17 +1,18 @@
-import { useId } from 'react'
-
 // Inline SVG flags (emoji flags don't render on Windows). 3:2 box, rounded by the wrapper.
-// EN uses the UK flag as the symbol for the English language.
-function UK() {
-  const id = useId().replace(/:/g, '')
+// EN uses the US flag (English cards are released in North America by Bandai America).
+function US() {
+  const h = 20 / 13
+  const stars = []
+  for (let r = 0; r < 9; r++) {
+    const cols = r % 2 ? 5 : 6
+    for (let c = 0; c < cols; c++) stars.push([1 + c * 2 + (r % 2), 0.6 + r * 1.15])
+  }
   return (
-    <svg viewBox="0 0 60 40" preserveAspectRatio="xMidYMid slice">
-      <clipPath id={`${id}t`}><path d="M30,20 h30 v20 z v20 h-30 z h-30 v-20 z v-20 h30 z" /></clipPath>
-      <rect width="60" height="40" fill="#012169" />
-      <path d="M0,0 L60,40 M60,0 L0,40" stroke="#fff" strokeWidth="8" />
-      <path d="M0,0 L60,40 M60,0 L0,40" clipPath={`url(#${id}t)`} stroke="#C8102E" strokeWidth="5" />
-      <path d="M30,0 v40 M0,20 h60" stroke="#fff" strokeWidth="12" />
-      <path d="M30,0 v40 M0,20 h60" stroke="#C8102E" strokeWidth="7" />
+    <svg viewBox="0 0 30 20" preserveAspectRatio="xMidYMid slice">
+      <rect width="30" height="20" fill="#fff" />
+      {Array.from({ length: 7 }, (_, i) => <rect key={i} y={i * 2 * h} width="30" height={h} fill="#B22234" />)}
+      <rect width="12" height={7 * h} fill="#3C3B6E" />
+      {stars.map(([x, y], i) => <circle key={i} cx={x} cy={y} r="0.32" fill="#fff" />)}
     </svg>
   )
 }
@@ -30,7 +31,7 @@ const FLAGS = {
   JP: () => (
     <svg viewBox="0 0 30 20"><rect width="30" height="20" fill="#fff" /><circle cx="15" cy="10" r="6" fill="#BC002D" /></svg>
   ),
-  EN: UK,
+  EN: US,
   TH: () => (
     <svg viewBox="0 0 30 20">
       <rect width="30" height="20" fill="#A51931" />

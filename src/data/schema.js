@@ -50,14 +50,17 @@ export const cardOf = (d, cardId) =>
   d.cards[cardId] ?? { id: cardId, name: 'Unknown card', code: String(cardId).split(':').pop(), gameId: '', lang: '?', rarity: '?', price: null }
 
 export const totalQty = (items) => items.reduce((s, i) => s + i.qty, 0)
-// Sum of known prices (cards without a price are skipped); null if none are known
+// Known prices summed per currency, e.g. { USD: 12.5 } (cards without a price are skipped)
 export function totalValue(d, items) {
-  let sum = null
+  const sums = {}
   for (const i of items) {
-    const p = d.cards[i.cardId]?.price
-    if (typeof p === 'number') sum = (sum ?? 0) + p * i.qty
+    const c = d.cards[i.cardId]
+    if (typeof c?.price === 'number') {
+      const cur = c.currency ?? 'USD'
+      sums[cur] = (sums[cur] ?? 0) + c.price * i.qty
+    }
   }
-  return sum
+  return sums
 }
 
 // ---------- operations (pure; caller supplies ids + timestamp) ----------
