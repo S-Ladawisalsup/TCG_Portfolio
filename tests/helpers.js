@@ -12,8 +12,8 @@ export async function stubExternals(context, { fx = true } = {}) {
     fx ? route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(FX) })
        : route.abort())
   await context.route('https://api.frankfurter.dev/**', (route) => route.abort())
-  for (const host of ['https://s4.anilist.co/**', 'https://thumb.wikimedia.org/**']) {
-    await context.route(host, (route) => route.fulfill({ status: 200, contentType: 'image/png', body: PIXEL }))
+  for (const host of ['https://s4.anilist.co/**', 'https://thumb.wikimedia.org/**', 'https://images.weserv.nl/**']) {
+    await context.route(host, (route) => route.fulfill({ status: 200, contentType: 'image/png', headers: { 'access-control-allow-origin': '*' }, body: PIXEL }))
   }
 }
 
@@ -150,6 +150,64 @@ export async function mockCardApis(context) {
     route.request().url().includes('/OP01-001/') ? json(route, FIXTURES.prices) : json(route, { error: 'Card not found.' }, 404))
   await context.route('https://images.weserv.nl/**', (route) =>
     route.fulfill({ status: 200, contentType: 'image/png', headers: { 'access-control-allow-origin': '*' }, body: PIXEL }))
+}
+
+// ---------- fake Yu-Gi-Oh! data (YGOPRODeck files, Yugipedia, cardsetsinfo) ----------
+export const YGO = {
+  sets: {
+    generatedAt: '2026-12-10T03:30:00.000Z',
+    sets: {
+      'LOB-EN001': [[89631139, 'Ultra Rare', 'UR', null]],
+      'MAMO-EN038': [[4731783, 'Secret Rare', 'ScR', 12.5], [4731783, 'Ultra Rare', 'UR', null]],
+    },
+  },
+  names: { 'blue-eyes white dragon': 89631139, 'gilford the legend': 69933858, 'a bao a qu, the lightless shadow': 4731783 },
+  text: {
+    89631139: { name: 'Blue-Eyes White Dragon', type: 'Normal Monster', race: 'Dragon', attribute: 'LIGHT', level: 8, atk: 3000, def: 2500, linkval: null, scale: null, desc: 'This legendary dragon is a powerful engine of destruction.', pend_desc: null },
+    69933858: { name: 'Gilford the Legend', type: 'Effect Monster', race: 'Warrior', attribute: 'EARTH', level: 8, atk: 2600, def: 2000, linkval: null, scale: null, desc: 'Cannot be Special Summoned.', pend_desc: null },
+    4731783: { name: 'A Bao A Qu, the Lightless Shadow', type: 'Link Monster', race: 'Fiend', attribute: 'DARK', level: null, atk: 2800, def: null, linkval: 4, scale: null, desc: '2+ monsters', pend_desc: null },
+  },
+  redirects: { 'SD5-JP001': 'Gilford the Legend', 'SD5-KR001': 'Gilford the Legend' },
+  galleries: {
+    'Card Gallery:Gilford the Legend': ['File:GilfordtheLegend-SD5-JP-UR.jpg', 'File:GilfordtheLegend-SD5-KR-UR-1E.png', 'File:GilfordtheLegend-SD5-KR-UR-UE.png', 'File:GilfordtheLegend-SD5-EN-UR-1E.png'],
+    'Card Gallery:Blue-Eyes White Dragon': ['File:BlueEyesWhiteDragon-LOB-EN-UR-UE.png', 'File:BlueEyesWhiteDragon-LOB-EN-UR-1E.png', 'File:BlueEyesWhiteDragon-SDK-NA-UR-1E.png'],
+    'Card Gallery:A Bao A Qu, the Lightless Shadow': ['File:ABaoAQutheLightlessShadow-MAMO-EN-ScR-1E.png', 'File:ABaoAQutheLightlessShadow-MAMO-EN-UR-1E.png'],
+  },
+}
+
+export async function mockYugioh(context) {
+  const calls = { yugipedia: 0, ygoprodeck: 0 }
+  const json = (route, body, status = 200) =>
+    route.fulfill({ status, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(body) })
+  await context.route('**/data/ygo/sets.json', (r) => json(r, YGO.sets))
+  await context.route('**/data/ygo/names.json', (r) => json(r, YGO.names))
+  await context.route('**/data/ygo/text/*.json', (r) => json(r, YGO.text))
+  await context.route('https://yugipedia.com/api.php**', (route) => {
+    calls.yugipedia++
+    const q = new URL(route.request().url()).searchParams
+    const titles = q.get('titles') ?? ''
+    if (q.get('prop') === 'images') return json(route, { query: { pages: [{ title: titles, images: (YGO.galleries[titles] ?? []).map((title) => ({ title })) }] } })
+    if (q.get('prop') === 'imageinfo') {
+      return json(route, { query: { pages: titles.split('|').map((t) => ({ title: t, imageinfo: [{ url: `https://img.yugipedia.com/x/${t.replace('File:', '')}` }] })) } })
+    }
+    const to = YGO.redirects[titles]
+    return json(route, to ? { query: { redirects: [{ from: titles, to }], pages: [{ title: to }] } } : { query: { pages: [{ title: titles, missing: true }] } })
+  })
+  await context.route('https://db.ygoprodeck.com/**', (route) => {
+    calls.ygoprodeck++
+    const code = new URL(route.request().url()).searchParams.get('setcode')
+    return code === 'LOB-EN001'
+      ? json(route, { id: 89631139, name: 'Blue-Eyes White Dragon', set_code: 'LOB-EN001', set_rarity: 'Ultra Rare', set_price: '253.34' })
+      : json(route, { error: 'No card matching your query was found in the database' }, 400)
+  })
+  return calls
+}
+
+export async function openYugiohSearch(page, lang) {
+  await page.goto('./#/collections')
+  await page.goto('./#/search')
+  await page.getByRole('button', { name: /Yu-Gi-Oh/ }).click()
+  await page.getByRole('button', { name: lang, exact: true }).click()
 }
 
 export async function openOnePieceSearch(page, langLabel /* 'EN' | 'JP' */) {

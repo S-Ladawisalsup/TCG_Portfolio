@@ -53,6 +53,16 @@ If you rename the repo or add a custom domain you own, update `base` in `vite.co
 | USD → THB | [open.er-api.com](https://open.er-api.com) (fallback [frankfurter.dev](https://frankfurter.dev)) | All prices are **displayed in THB**; stored in their source currency. Rate cached 12 h; falls back to USD if no rate |
 | Game-picker art | [AniList](https://anilist.co) anime banners; Lorcana: *Steamboat Willie* (1928, public domain) via Wikimedia Commons | Artwork © its owners |
 
+## Card data (Yu-Gi-Oh!)
+
+| What | Source | Notes |
+|---|---|---|
+| EN set codes, rarities, English text, prices | [YGOPRODeck](https://ygoprodeck.com/api-guide/) | They ask users to store data locally → `npm run fetch:ygo` (GitHub Actions daily + every deploy) writes `public/data/ygo/` (sets index ~400 KB gz, text in 64 shards). Missing per-printing prices are looked up live, once per search |
+| JP / KR set codes → card | [Yugipedia](https://yugipedia.com/wiki/Help:API) | Each set number redirects to its card page |
+| Card scans (EN / JP / KR) | Yugipedia *Card Gallery* | Exact printing; one version per rarity; resized via weserv. All Yugipedia answers cached 30 days in IndexedDB |
+
+Yu-Gi-Oh! codes differ per language — type the code printed on the card (`LOB-EN001`, `SD5-JP001`, `SD5-KR001`). Locally run `npm run fetch:data` once.
+
 Search is **exact match** on the card code (`OP01-001`, or one version: `OP01-001_p1`).
 Text is always English; the language choice only changes the image and price.
 

@@ -5,7 +5,7 @@ import { gameById } from '../data/games.js'
 // refuse to show their images on other sites. images.weserv.nl (open-source image
 // proxy/cache) fetches them server-side, serves them cross-origin, and resizes them
 // (≈10 KB thumbnails instead of ≈150 KB PNGs). CN images (windoent) are resized the same way.
-const PROXIED_HOSTS = /(^|\.)(onepiece-cardgame\.com|source\.windoent\.com)$/
+const PROXIED_HOSTS = /(^|\.)(onepiece-cardgame\.com|source\.windoent\.com|img\.yugipedia\.com)$/
 
 export function imageSrc(url, width) {
   if (!url) return null

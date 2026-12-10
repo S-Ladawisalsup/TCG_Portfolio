@@ -9,10 +9,11 @@ import { money, plural, displayName } from '../components/format.js'
 import { usePrice } from '../components/usePrice.js'
 import { GAMES, LANGS, gameById } from '../data/games.js'
 import { listCollections, itemsIn, totalQty, findItem } from '../data/schema.js'
-import { loadIndex, searchExact, fetchPrices, priceFor, fetchEffect, parseCode, cnDataDate } from '../api/onepiece.js'
+import { cnDataDate } from '../api/onepiece.js'
+import { SEARCH_APIS } from '../api/games.js'
 import { useStore } from '../store.jsx'
 
-const CONNECTED = { onepiece: true }
+const CONNECTED = { onepiece: true, yugioh: true }
 
 export default function Search() {
   const [gameId, setGameId] = useState(null)
@@ -53,8 +54,11 @@ export default function Search() {
                   </button>
                 ))}
               </div>
-              {gameId === 'onepiece' && (
-                <p className="mt-3 text-xs text-neutral-500">ข้อความบนการ์ดแสดงเป็นภาษาอังกฤษเสมอ ภาษาที่เลือกมีผลกับรูปการ์ดและราคา</p>
+              {CONNECTED[gameId] && (
+                <p className="mt-3 text-xs text-neutral-500">
+                  ข้อความบนการ์ดแสดงเป็นภาษาอังกฤษเสมอ ภาษาที่เลือกมีผลกับรูปการ์ดและราคา
+                  {gameId === 'yugioh' && ' · รหัสการ์ด Yu-Gi-Oh! ต่างกันในแต่ละภาษา ให้พิมพ์รหัสที่อยู่บนการ์ด (เช่น LOB-EN001, SD5-JP001, SD5-KR001)'}
+                </p>
               )}
             </Step>
           )}
@@ -62,7 +66,7 @@ export default function Search() {
 
         {game && lang ? (
           CONNECTED[gameId]
-            ? <OnePieceSearch key={lang} lang={lang} onAdd={setAdding} />
+            ? <CardSearch key={`${gameId}:${lang}`} gameId={gameId} lang={lang} onAdd={setAdding} />
             : <NotConnected game={game} />
         ) : (
           <div className="hidden rounded-2xl border border-dashed border-white/10 px-6 py-24 text-center text-sm text-neutral-500 lg:block">
@@ -106,54 +110,69 @@ function NotConnected({ game }) {
   )
 }
 
-// ---------------- One Piece (live data) ----------------
-function OnePieceSearch({ lang, onAdd }) {
+// ---------------- Live card search (any connected game) ----------------
+function CardSearch({ gameId, lang, onAdd }) {
+  const api = SEARCH_APIS[gameId]
   const [query, setQuery] = useState('')
   const [index, setIndex] = useState({ status: 'loading', error: null })
   const [retry, setRetry] = useState(0)
   const [results, setResults] = useState([])
+  const [searching, setSearching] = useState(false)
+  const [searchedCode, setSearchedCode] = useState(null) // last code whose lookup finished
+  const [searchError, setSearchError] = useState(null)
   const [prices, setPrices] = useState({ status: 'idle', map: null })
   const [detail, setDetail] = useState(null)
   const { price, rates } = usePrice()
-  const { code } = parseCode(query)
+  const code = api.parse(query)
+  const complete = api.isComplete(code)
 
-  // Download (or read cached) card lists: English for text, plus the selected language for images
+  // Download (or read cached) card lists
   useEffect(() => {
     let alive = true
     setIndex({ status: 'loading', error: null })
-    Promise.all([loadIndex('EN'), lang === 'EN' ? null : loadIndex(lang)])
+    Promise.resolve(api.prepare(lang))
       .then(() => alive && setIndex({ status: 'ready', error: null }))
       .catch((e) => alive && setIndex({ status: 'error', error: e.message }))
     return () => { alive = false }
-  }, [lang, retry])
+  }, [api, lang, retry])
 
-  // Exact-match lookup (local, instant once the index is loaded)
+  // Exact-match lookup (debounced when it needs the network)
   useEffect(() => {
-    if (index.status !== 'ready' || !code) {
+    setSearchError(null)
+    if (index.status !== 'ready' || !complete) {
       setResults([])
+      setSearching(false)
       return
     }
     let alive = true
-    searchExact(lang, query).then((r) => alive && setResults(r)).catch(() => alive && setResults([]))
-    return () => { alive = false }
-  }, [index.status, lang, query, code])
+    setSearching(true)
+    setResults([])
+    const run = () => api.search(lang, code)
+      .then((r) => alive && setResults(r))
+      .catch((e) => { if (alive) { setResults([]); setSearchError(e.message) } })
+      .finally(() => { if (alive) { setSearching(false); setSearchedCode(code) } })
+    const t = setTimeout(run, api.remote(lang) ? 350 : 0)
+    return () => { alive = false; clearTimeout(t) }
+  }, [api, index.status, lang, code, complete])
 
-  // Prices (English cards only for now)
+  // Prices fetched separately (One Piece EN)
   useEffect(() => {
-    if (lang !== 'EN' || results.length === 0) {
+    const p = results.length ? api.prices(lang, results) : null
+    if (!p) {
       setPrices({ status: 'idle', map: null })
       return
     }
     let alive = true
     setPrices({ status: 'loading', map: null })
-    fetchPrices(results[0].code)
-      .then((map) => alive && setPrices({ status: 'done', map }))
+    p.then((map) => alive && setPrices({ status: 'done', map }))
       .catch(() => alive && setPrices({ status: 'error', map: null }))
     return () => { alive = false }
-  }, [lang, results])
+  }, [api, lang, results])
 
-  const withPrice = (card) => ({ ...card, price: priceFor(card, prices.map) })
-  const priceText = (card) => (prices.status === 'loading' ? '…' : price(priceFor(card, prices.map), 'USD'))
+  const withPrice = (card) => ({ ...card, price: api.priceFor(card, prices.map) })
+  const priceText = (card) => (prices.status === 'loading' ? '…' : price(api.priceFor(card, prices.map), card.currency))
+  const priceSource = api.priceSource(lang)
+  const pending = complete && (searching || searchedCode !== code)
 
   return (
     <section>
@@ -162,15 +181,16 @@ function OnePieceSearch({ lang, onAdd }) {
         <Icon name="search" className="pointer-events-none absolute left-3.5 top-1/2 size-5 -translate-y-1/2 text-neutral-500" />
         <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} autoFocus
           autoCapitalize="characters" autoCorrect="off" spellCheck={false} enterKeyHint="search"
-          placeholder="Card code, e.g. OP01-001"
+          placeholder={api.placeholder(lang)}
           className="input h-12 w-full pl-11 font-mono text-base uppercase placeholder:normal-case placeholder:font-sans" />
       </label>
 
       <p className="mb-2 mt-4 min-h-4 text-xs text-neutral-500" data-testid="search-status">
-        {index.status === 'loading' && `กำลังโหลดรายการการ์ด… (ครั้งแรกเท่านั้น ประมาณ ${lang === 'CN' ? '220' : '150'} KB)`}
-        {index.status === 'ready' && !code && 'พิมพ์รหัสการ์ดให้ครบ เช่น OP01-001, ST01-012, EB01-001, P-001'}
-        {index.status === 'ready' && code && results.length > 0 &&
-          `${plural(results.length, 'version')} · รูปการ์ด ${lang} · ${lang === 'EN' ? 'ราคา TCGplayer (แปลงเป็นบาท)' : 'ราคา: ยังไม่มีข้อมูล'}`}
+        {index.status === 'loading' && `กำลังโหลดรายการการ์ด… (ครั้งแรกเท่านั้น ประมาณ ${api.loadingSize(lang)})`}
+        {index.status === 'ready' && (!code || !complete) && `พิมพ์รหัสการ์ดให้ครบ เช่น ${api.examples(lang)}`}
+        {index.status === 'ready' && pending && 'กำลังค้นหา…'}
+        {index.status === 'ready' && complete && !pending && results.length > 0 &&
+          `${plural(results.length, 'version')} · รูปการ์ด ${lang} · ${priceSource ?? 'ราคา: ยังไม่มีข้อมูล'}`}
       </p>
 
       {index.status === 'error' && (
@@ -180,10 +200,16 @@ function OnePieceSearch({ lang, onAdd }) {
         </div>
       )}
 
-      {index.status === 'ready' && code && results.length === 0 && (
+      {index.status === 'ready' && searchError && (
+        <div className="rounded-2xl border border-rose-500/30 bg-rose-500/5 px-4 py-6 text-center text-sm" role="alert">
+          <p className="text-rose-300">{searchError}</p>
+        </div>
+      )}
+
+      {index.status === 'ready' && code && !pending && !searchError && results.length === 0 && (complete || !api.remote(lang)) && (
         <div className="rounded-2xl border border-dashed border-white/15 px-6 py-10 text-center text-sm">
           <p className="font-medium">ไม่พบการ์ดรหัส <span className="font-mono">{code}</span></p>
-          <p className="mt-1 text-neutral-500">ค้นหาแบบรหัสตรงทุกตัวอักษร (exact match) เช่น OP01-001</p>
+          <p className="mt-1 text-neutral-500">ค้นหาแบบรหัสตรงทุกตัวอักษร (exact match) เช่น {api.examples(lang).split(',')[0]}</p>
         </div>
       )}
 
@@ -214,10 +240,20 @@ function OnePieceSearch({ lang, onAdd }) {
       )}
 
       <p className="mt-6 text-[11px] leading-relaxed text-neutral-600">
-        Card data: <a className="underline" href="https://github.com/buhbbl/punk-records" target="_blank" rel="noreferrer">punk-records</a>
-        {' '}(official site data) · Prices: <a className="underline" href="https://optcgapi.com" target="_blank" rel="noreferrer">optcgapi.com</a>
-        {lang === 'CN' && <CnSource />}
-        {' '}· © Eiichiro Oda/Shueisha, Toei Animation, Bandai
+        {gameId === 'onepiece' ? (
+          <>
+            Card data: <a className="underline" href="https://github.com/buhbbl/punk-records" target="_blank" rel="noreferrer">punk-records</a>
+            {' '}(official site data) · Prices: <a className="underline" href="https://optcgapi.com" target="_blank" rel="noreferrer">optcgapi.com</a>
+            {lang === 'CN' && <CnSource />}
+            {' '}· © Eiichiro Oda/Shueisha, Toei Animation, Bandai
+          </>
+        ) : (
+          <>
+            Card data &amp; prices: <a className="underline" href="https://ygoprodeck.com" target="_blank" rel="noreferrer">YGOPRODeck</a>
+            {' '}· Card scans &amp; JP/KR codes: <a className="underline" href="https://yugipedia.com" target="_blank" rel="noreferrer">Yugipedia</a>
+            {' '}· © Konami
+          </>
+        )}
         {rates?.thbPer?.USD && (
           <span className="block" data-testid="fx-rate">
             1 USD = ฿{rates.thbPer.USD.toFixed(2)} · {rates.source}{rates.date ? ` · ${rates.date}` : ''}
@@ -225,7 +261,7 @@ function OnePieceSearch({ lang, onAdd }) {
         )}
       </p>
 
-      <CardDetailSheet card={detail} onClose={() => setDetail(null)}
+      <CardDetailSheet api={api} card={detail} onClose={() => setDetail(null)}
         onAdd={(c) => { setDetail(null); onAdd(c) }} />
     </section>
   )
@@ -242,7 +278,7 @@ function CnSource() {
   )
 }
 
-function CardDetailSheet({ card, onClose, onAdd }) {
+function CardDetailSheet({ api, card, onClose, onAdd }) {
   const [effect, setEffect] = useState({ status: 'idle', data: null })
   const { price } = usePrice()
 
@@ -250,22 +286,13 @@ function CardDetailSheet({ card, onClose, onAdd }) {
     if (!card) return
     let alive = true
     setEffect({ status: 'loading', data: null })
-    fetchEffect(card)
+    Promise.resolve(api.effect(card))
       .then((data) => alive && setEffect({ status: 'done', data }))
       .catch(() => alive && setEffect({ status: 'error', data: null }))
     return () => { alive = false }
-  }, [card])
+  }, [api, card])
 
-  const rows = card ? [
-    ['Rarity', card.rarity],
-    ['Type', card.category],
-    ['Color', card.colors.join(' / ')],
-    ['Cost', card.cost],
-    ['Power', card.power],
-    ['Counter', card.counter],
-    ['Attribute', card.attributes.join(' / ')],
-    ['Traits', card.types.join(' / ')],
-  ].filter(([, v]) => v !== null && v !== undefined && v !== '') : []
+  const rows = card ? api.detailRows(card) : []
 
   return (
     <Sheet open={!!card} onClose={onClose} title="Card details">
@@ -276,7 +303,7 @@ function CardDetailSheet({ card, onClose, onAdd }) {
             <p className="text-lg font-semibold">{displayName(card)}</p>
             <p className="font-mono text-xs text-neutral-400">{card.code} · {card.variant} · {card.lang} image</p>
             <p className="mt-1 text-xl font-semibold text-amber-400" data-testid="detail-price">{price(card.price, card.currency)}</p>
-            {card.price != null && <p className="text-xs text-neutral-500">{money(card.price, card.currency)} · TCGplayer market</p>}
+            {card.price != null && <p className="text-xs text-neutral-500">{money(card.price, card.currency)} · {api.priceNote}</p>}
           </div>
 
           {card.name ? (
